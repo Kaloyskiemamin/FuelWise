@@ -1,0 +1,10 @@
+{
+  "name": "fuelwise",
+  "private": true,
+  "scripts": {
+    "start": "node cebu-fuel-finder/server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

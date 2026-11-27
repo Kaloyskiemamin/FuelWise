@@ -1,0 +1,18 @@
+[
+{"id":1,"name":"Petron – Colon","area":"Cebu City","lat":10.2960,"lng":123.8990,"gas":62.40,"diesel":54.10},
+{"id":2,"name":"Shell – Escario","area":"Cebu City","lat":10.3155,"lng":123.8975,"gas":63.10,"diesel":55.00},
+{"id":3,"name":"Caltex – IT Park","area":"Cebu City","lat":10.3290,"lng":123.9070,"gas":63.50,"diesel":55.40},
+{"id":4,"name":"Seaoil – South Road","area":"Cebu City","lat":10.2740,"lng":123.8760,"gas":60.20,"diesel":52.30},
+{"id":5,"name":"Phoenix – Mandaue","area":"Mandaue","lat":10.3300,"lng":123.9300,"gas":61.30,"diesel":53.20},
+{"id":6,"name":"Petron – Subangdaku","area":"Mandaue","lat":10.3340,"lng":123.9200,"gas":62.60,"diesel":54.30},
+{"id":7,"name":"Unioil – Basak","area":"Lapu-Lapu","lat":10.2900,"lng":123.9600,"gas":60.00,"diesel":52.00},
+{"id":8,"name":"Shell – Mactan","area":"Lapu-Lapu","lat":10.3150,"lng":123.9700,"gas":63.30,"diesel":55.20},
+{"id":9,"name":"Cleanfuel – Talisay","area":"Talisay","lat":10.2500,"lng":123.8450,"gas":59.60,"diesel":51.60},
+{"id":10,"name":"Petron – Tabunok","area":"Talisay","lat":10.2610,"lng":123.8330,"gas":62.00,"diesel":53.90},
+{"id":11,"name":"Seaoil – Minglanilla","area":"Minglanilla","lat":10.2470,"lng":123.7990,"gas":59.80,"diesel":51.80},
+{"id":12,"name":"Phoenix – Naga","area":"Naga","lat":10.2120,"lng":123.7600,"gas":59.40,"diesel":51.40},
+{"id":13,"name":"Caltex – Consolacion","area":"Consolacion","lat":10.3780,"lng":123.9570,"gas":61.00,"diesel":53.00},
+{"id":14,"name":"Petron – Liloan","area":"Liloan","lat":10.4000,"lng":123.9990,"gas":61.80,"diesel":53.70},
+{"id":15,"name":"Shell – Danao","area":"Danao","lat":10.5190,"lng":124.0250,"gas":62.90,"diesel":54.80},
+{"id":16,"name":"Unioil – Carcar","area":"Carcar","lat":10.1080,"lng":123.6410,"gas":59.20,"diesel":51.20}
+]

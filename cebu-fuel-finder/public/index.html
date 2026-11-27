@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cebu Fuel Finder</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="style.css">
+</head><body><div class="wrap">
+<h1>⛽ Cebu Fuel Finder</h1>
+<p class="sub">Suggests the gas station with the lowest <b>total</b> cost, either near you or right on your way. You decide where to fill up.</p>
+
+<div class="card">
+  <label>What do you need?</label>
+  <div class="seg">
+    <label><input type="radio" name="mode" value="near" checked> Gas station near me</label>
+    <label><input type="radio" name="mode" value="route"> Stop for gas on my way somewhere</label>
+  </div>
+
+  <div class="sec"><label>Starting point</label>
+    <div class="inl"><input id="startQ" placeholder="Type a place, e.g. Ayala Center Cebu"><button id="startGo">Search</button></div>
+    <div class="sugg" id="startList"></div>
+    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
+      <button class="alt" id="gps">📍 Use my real-time location (optional)</button>
+      <button class="alt" id="pickStart">Pick on map</button>
+    </div>
+    <div class="note">Your location is only read if you press the real-time button, and it is not saved.</div>
+    <div class="note" id="startLabel"></div>
+  </div>
+
+  <div class="sec" id="destBox" style="display:none"><label>Destination</label>
+    <div class="inl"><input id="destQ" placeholder="Type where you’re going, e.g. Danao City"><button id="destGo">Search</button></div>
+    <div class="sugg" id="destList"></div>
+    <div style="margin-top:8px"><button class="alt" id="pickDest">Pick destination on map</button></div>
+    <div class="note" id="destLabel"></div>
+    <div style="margin-top:8px;max-width:260px"><label>Only suggest stations within this detour</label>
+      <select id="maxd"><option value="2">2 km extra</option><option value="5" selected>5 km extra</option><option value="10">10 km extra</option><option value="999">Any distance</option></select></div>
+  </div>
+
+  <div class="grid sec">
+    <div><label>Fuel type</label><select id="fuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
+    <div><label>Car</label><select id="car"></select></div>
+    <div id="customBox" style="display:none"><label>Your car’s km/L</label><input id="kmL" type="number" value="12" min="3" max="60" step="0.1"></div>
+    <div><label>Engine type</label><select id="eng"><option value="1">Standard</option><option value="0.9">Turbo (~10% more fuel)</option><option value="1.3">Hybrid (~30% less fuel)</option><option value="0.85">Old / poorly maintained</option></select></div>
+    <div><label>Traffic</label><select id="traffic"><option value="1">Light</option><option value="0.87">Moderate</option><option value="0.77">Heavy (rush hour)</option></select></div>
+    <div><label>Liters to buy</label><input id="liters" type="number" value="20" min="1" max="200"></div>
+  </div>
+  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+    <button id="find">Find stations</button><a class="btn alt" href="admin.html">Admin</a>
+  </div>
+  <div class="note" id="status"></div>
+</div>
+
+<div id="map"></div>
+<div id="out"></div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const peso = n => '₱' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+const say = t => $('status').textContent = t;
+const mode = () => document.querySelector('input[name=mode]:checked').value;
+const CARS = [
+ {n:'Toyota Vios',f:'gas',k:13},{n:'Toyota Wigo',f:'gas',k:17},{n:'Mitsubishi Mirage',f:'gas',k:16},
+ {n:'Honda City',f:'gas',k:13},{n:'Suzuki Ertiga',f:'gas',k:12},{n:'Honda Click (motorcycle)',f:'gas',k:45},
+ {n:'Toyota Hilux',f:'diesel',k:9},{n:'Isuzu D-Max',f:'diesel',k:10},{n:'Mitsubishi Montero Sport',f:'diesel',k:10},
+ {n:'Toyota Innova',f:'diesel',k:10},{n:'Ford Ranger',f:'diesel',k:9},{n:'Toyota Fortuner',f:'diesel',k:9},
+ {n:'Other (enter km/L)',f:'any',k:12}];
+
+const map = L.map('map').setView([10.3157, 123.8854], 11);
+L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
+const pin = (t, cls='') => L.divIcon({className:'', html:`<div class="pin ${cls}">${t}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
+let stations = [], start = null, dest = null, mA = null, mB = null, pins = [], layers = [], all = [], shown = [], pickMode = 'start';
+
+function haversine(a, b) {
+  const r = x => x * Math.PI / 180, dLat = r(b[0]-a[0]), dLon = r(b[1]-a[1]);
+  const h = Math.sin(dLat/2)**2 + Math.cos(r(a[0]))*Math.cos(r(b[0]))*Math.sin(dLon/2)**2;
+  return 12742 * Math.asin(Math.sqrt(h));
+}
+function fillCars() {
+  const f = $('fuel').value;
+  $('car').innerHTML = CARS.filter(c => c.f === f || c.f === 'any').map(c => `<option>${c.n}</option>`).join('');
+  $('customBox').style.display = $('car').value.startsWith('Other') ? 'block' : 'none';
+}
+
+// ---- choosing start / destination ----
+function setPoint(kind, ll, label) {
+  const isStart = kind === 'start';
+  if (isStart) { start = {ll, label}; if (mA) mA.remove(); mA = L.marker(ll, {icon: pin('A', 'me')}).addTo(map); $('startLabel').textContent = '✔ Start: ' + label; }
+  else { dest = {ll, label}; if (mB) mB.remove(); mB = L.marker(ll, {icon: pin('B', 'dest')}).addTo(map); $('destLabel').textContent = '✔ Destination: ' + label; }
+  pickMode = 'start';
+  map.setView(ll, 13);
+  if (start && (mode() === 'near' || dest)) find();
+}
+async function search(inputId, listId, kind) {
+  const q = $(inputId).value.trim(), box = $(listId); if (!q) return;
+  box.textContent = 'Searching…';
+  try {
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ph&viewbox=123.2,11.4,124.2,9.4&bounded=1&q=' + encodeURIComponent(q));
+    const d = await r.json();
+    if (!d.length) { box.textContent = 'No results in Cebu. Try a landmark, or use “Pick on map”.'; return; }
+    box.innerHTML = d.map(x => `<div class="item">${esc(x.display_name)}</div>`).join('');
+    [...box.children].forEach((el, i) => el.onclick = () => { box.innerHTML = ''; setPoint(kind, [+d[i].lat, +d[i].lon], d[i].display_name.split(',').slice(0, 2).join(',')); });
+  } catch (e) { box.textContent = 'Place search is unavailable. Use “Pick on map” instead.'; }
+}
+$('startGo').onclick = () => search('startQ', 'startList', 'start');
+$('destGo').onclick = () => search('destQ', 'destList', 'dest');
+$('startQ').onkeydown = e => { if (e.key === 'Enter') $('startGo').click(); };
+$('destQ').onkeydown = e => { if (e.key === 'Enter') $('destGo').click(); };
+$('gps').onclick = () => {
+  if (!navigator.geolocation) return say('Your browser does not support real-time location. Type a place instead.');
+  say('Getting your location…');
+  navigator.geolocation.getCurrentPosition(
+    p => setPoint('start', [p.coords.latitude, p.coords.longitude], 'My real-time location'),
+    () => say('Location was not allowed. No problem: type a place or pick on the map.'),
+    {enableHighAccuracy: true, timeout: 15000});
+};
+$('pickStart').onclick = () => { pickMode = 'start'; say('Click the map to set your starting point.'); };
+$('pickDest').onclick = () => { pickMode = 'dest'; say('Click the map to set your destination.'); };
+map.on('click', e => setPoint(pickMode, [e.latlng.lat, e.latlng.lng], 'Pinned on map'));
+document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
+  $('destBox').style.display = mode() === 'route' ? 'block' : 'none';
+  if (start && (mode() === 'near' || dest)) find();
+});
+
+// ---- calculation ----
+async function find() {
+  if (!start) return say('Set your starting point first: type a place, pick on the map, or use real-time location.');
+  const route = mode() === 'route';
+  if (route && !dest) return say('Now set your destination.');
+  say('Calculating road distances…');
+  const fuel = $('fuel').value, car = CARS.find(c => c.n === $('car').value), traffic = +$('traffic').value;
+  const kmL = (car.n.startsWith('Other') ? (+$('kmL').value || 12) : car.k) * +$('eng').value * traffic;
+  const liters = Math.max(1, +$('liters').value || 20);
+  const pts = [start.ll, ...(route ? [dest.ll] : []), ...stations.map(s => [s.lat, s.lng])];
+  let M = null, source = 'road distance';
+  try {
+    const r = await fetch(`https://router.project-osrm.org/table/v1/driving/${pts.map(p => p[1] + ',' + p[0]).join(';')}?annotations=distance,duration`);
+    const j = await r.json(); if (j.distances) M = j;
+  } catch (e) {}
+  if (!M) source = 'estimated distance (routing server unreachable)';
+  const km = (i, j) => M && M.distances[i][j] != null ? M.distances[i][j] / 1000 : haversine(pts[i], pts[j]) * 1.3;
+  const mn = (i, j) => (M && M.durations[i][j] != null ? M.durations[i][j] / 60 : km(i, j) / 30 * 60) / traffic;
+  const off = route ? 2 : 1;
+  all = stations.map((s, i) => {
+    const k = i + off, toS = km(0, k);
+    let extra, mins;
+    if (route) { extra = Math.max(0, toS + km(k, 1) - km(0, 1)); mins = Math.max(0, mn(0, k) + mn(k, 1) - mn(0, 1)); }
+    else { extra = toS * 2; mins = mn(0, k); }
+    const price = s[fuel], tripL = extra / kmL;
+    return {...s, price, toS, extra, mins, tripL, travel: tripL * price, buy: price * liters, total: price * liters + tripL * price};
+  }).sort((a, b) => a.total - b.total);
+
+  let warn = '';
+  shown = all;
+  if (route) {
+    const max = +$('maxd').value;
+    shown = all.filter(r => r.extra <= max);
+    if (!shown.length) { shown = [...all].sort((a, b) => a.extra - b.extra).slice(0, 3).sort((a, b) => a.total - b.total); warn = `No station is within ${max} km of your route. Showing the 3 closest to it instead.`; }
+  }
+  drawPins(); render(source, route, warn);
+  const b = L.latLngBounds(pts.slice(0, off)); map.fitBounds(b.pad(0.4));
+  showRoute(shown[0].id);
+}
+
+function drawPins() {
+  pins.forEach(p => p.remove()); pins = [];
+  stations.forEach(s => {
+    const idx = shown.findIndex(x => x.id === s.id), r = shown[idx];
+    const m = L.marker([s.lat, s.lng], {icon: idx >= 0 ? pin(idx + 1, idx === 0 ? 'best' : '') : pin('⛽', 'sm')}).addTo(map);
+    m.bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}<br>Gasoline ${s.gas.toFixed(2)} · Diesel ${s.diesel.toFixed(2)} ₱/L` +
+      (r ? `<br>Total: <b>${peso(r.total)}</b><br><a href="#" onclick="showRoute(${s.id});return false">Show route</a>` : ''));
+    pins.push(m);
+  });
+}
+
+function where(r, route) {
+  return route ? `+${r.extra.toFixed(1)} km detour · +${Math.round(r.mins)} min` : `${r.toS.toFixed(1)} km away · ~${Math.round(r.mins)} min`;
+}
+function render(source, route, warn) {
+  const b = shown[0], w = shown[shown.length - 1];
+  const cheap = [...shown].sort((x, y) => x.price - y.price)[0];
+  let h = `<div class="card best"><div class="row"><b>🏆 Suggested: ${esc(b.name)} <span style="font-weight:400;color:var(--muted)">· ${esc(b.area)}</span></b><span class="total">${peso(b.total)}</span></div>
+    <div class="stats"><span>${b.price.toFixed(2)} ₱/L</span><span>${where(b, route)}</span><span>Extra driving fuel: ${b.tripL.toFixed(2)} L (${peso(b.travel)})</span></div>`;
+  if (shown.length > 1) h += `<div class="stats">Saves you ${peso(w.total - b.total)} vs the costliest option listed.</div>`;
+  if (cheap.id !== b.id) h += `<div class="tip">💡 ${esc(cheap.name)} has the lowest pump price, but ${route ? 'the detour' : 'the trip'} costs more than it saves.</div>`;
+  if (warn) h += `<div class="tip">⚠️ ${esc(warn)}</div>`;
+  h += `<div class="note">This is only a suggestion. Tap any station below to see its route and choose where you fill up.</div><div id="route" style="margin-top:10px"></div></div>
+    <div class="card"><b>${route ? 'Stations on your way' : 'Stations near you'}, best first</b> <span class="note">(${source})</span>`;
+  shown.forEach((r, i) => h += `<div class="item" onclick="showRoute(${r.id})"><div class="row"><span><b>${i + 1}. ${esc(r.name)}</b> <span style="color:var(--muted)">· ${esc(r.area)}</span></span><b>${peso(r.total)}</b></div>
+    <div class="stats"><span>${r.price.toFixed(2)} ₱/L</span><span>${where(r, route)}</span><span>Buy ${peso(r.buy)}</span><span>Extra fuel ${peso(r.travel)}</span></div></div>`);
+  $('out').innerHTML = h + `<div class="note">${route
+    ? 'Total = (price × liters) + (extra detour km ÷ effective km/L × price). Detour = (start→station + station→destination) − direct trip.'
+    : 'Total = (price × liters) + (round-trip km ÷ effective km/L × price).'} Effective km/L = car km/L × engine factor × traffic factor.</div></div>`;
+  say(`Showing ${shown.length} station(s).`);
+}
+
+function stepText(s) {
+  const m = s.maneuver, mod = m.modifier || '', on = s.name ? ' onto ' + esc(s.name) : '';
+  if (m.type === 'depart') return 'Start driving' + (s.name ? ' on ' + esc(s.name) : '');
+  if (m.type === 'arrive') return 'Arrive';
+  if (m.type === 'roundabout' || m.type === 'rotary') return 'Take the roundabout' + on;
+  return (m.type === 'turn' || m.type === 'end of road' ? 'Turn ' : 'Continue ') + mod + on;
+}
+async function osrm(points) {
+  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${points.map(p => p[1] + ',' + p[0]).join(';')}?overview=full&geometries=geojson&steps=true`);
+  return (await r.json()).routes[0];
+}
+async function showRoute(id) {
+  const s = shown.find(x => x.id === id); if (!s || !start) return;
+  layers.forEach(l => l.remove()); layers = [];
+  const route = mode() === 'route' && dest, box = $('route');
+  const g = `https://www.google.com/maps/dir/?api=1&origin=${start.ll}&destination=${route ? dest.ll : [s.lat, s.lng]}${route ? '&waypoints=' + s.lat + ',' + s.lng : ''}&travelmode=driving`;
+  try {
+    if (route) layers.push(L.geoJSON((await osrm([start.ll, dest.ll])).geometry, {style: {color: '#64707f', weight: 4, dashArray: '6 8', opacity: .8}}).addTo(map));
+    const rt = await osrm(route ? [start.ll, [s.lat, s.lng], dest.ll] : [start.ll, [s.lat, s.lng]]);
+    const line = L.geoJSON(rt.geometry, {style: {color: '#2563eb', weight: 6, opacity: .85}}).addTo(map); layers.push(line);
+    map.fitBounds(line.getBounds(), {padding: [40, 40]});
+    const steps = rt.legs.flatMap(l => l.steps).filter(x => x.distance > 0 || x.maneuver.type === 'arrive');
+    if (box) box.innerHTML = `<b>${route ? 'Trip with a stop at' : 'Route to'} ${esc(s.name)}:</b> ${(rt.distance / 1000).toFixed(1)} km · ~${Math.round(rt.duration / 60)} min${route ? ' <span class="note">(grey dashed = your direct route)</span>' : ''}
+      <ol class="steps">${steps.map(x => `<li>${stepText(x)} <span class="note">(${x.distance >= 1000 ? (x.distance / 1000).toFixed(1) + ' km' : Math.round(x.distance) + ' m'})</span></li>`).join('')}</ol>
+      <p><a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a></p>`;
+  } catch (e) {
+    if (box) box.innerHTML = `Couldn’t load the road route (offline?). <a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
+  }
+}
+
+$('find').onclick = find;
+$('fuel').onchange = () => { fillCars(); if (all.length) find(); };
+$('car').onchange = () => { $('customBox').style.display = $('car').value.startsWith('Other') ? 'block' : 'none'; if (all.length) find(); };
+['eng', 'traffic', 'liters', 'kmL', 'maxd'].forEach(id => $(id).onchange = () => { if (all.length) find(); });
+fillCars();
+fetch('/api/stations').then(r => r.json()).then(d => {
+  stations = d;
+  d.forEach(s => pins.push(L.marker([s.lat, s.lng], {icon: pin('⛽', 'sm')}).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>Gasoline ${s.gas.toFixed(2)} · Diesel ${s.diesel.toFixed(2)} ₱/L`)));
+});
+say('Set your starting point to begin.');
+</script></body></html>

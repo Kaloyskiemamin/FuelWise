@@ -22,7 +22,9 @@
     <div class="sugg" id="qList"></div>
     <div id="map" style="height:360px;margin-top:10px"></div>
     <div class="grid">
-      <div><label>Name</label><input id="n" placeholder="Petron – Example"></div>
+      <div><label>Station brand</label><select id="brand"><option>Petron</option><option>Shell</option><option>Caltex</option><option>Phoenix</option><option>Seaoil</option><option>Rephil</option><option>Unioil</option><option>Cleanfuel</option><option value="Other">Other</option></select></div>
+      <div id="customBrandBox" style="display:none"><label>Other brand</label><input id="customBrand" placeholder="Brand name"></div>
+      <div><label>Station / outlet name</label><input id="n" placeholder="Colon"></div>
       <div><label>Area / city</label><input id="a" placeholder="Mandaue"></div>
       <div><label>Latitude</label><input id="la" placeholder="click the map"></div>
       <div><label>Longitude</label><input id="lo" placeholder="click the map"></div>
@@ -33,8 +35,22 @@
   </div>
 
   <div class="card scroll"><b>Edit prices</b><table>
-    <thead><tr><th>Station</th><th>Area</th><th>Gasoline ₱/L</th><th>Diesel ₱/L</th><th></th></tr></thead>
+    <thead><tr><th>Station</th><th>Brand</th><th>Area</th><th>Latitude</th><th>Longitude</th><th>Gasoline ₱/L</th><th>Diesel ₱/L</th><th></th></tr></thead>
     <tbody id="rows"></tbody></table>
+  </div>
+  <div class="card">
+    <b>Vehicle types</b>
+    <p class="note">Add or edit vehicles available to users, including motorcycles, cars, vans and buses.</p>
+    <div class="grid">
+      <div><label>Vehicle name</label><input id="vehicleName" placeholder="Passenger van"></div>
+      <div><label>Vehicle category</label><input id="vehicleCategory" placeholder="Van"></div>
+      <div><label>Fuel type</label><select id="vehicleFuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
+      <div><label>Fuel economy (km/L)</label><input id="vehicleKmL" type="number" min="0.1" max="100" step="0.1" placeholder="10"></div>
+    </div>
+    <p><button id="addVehicle">Add vehicle type</button></p>
+    <div class="scroll"><table>
+      <thead><tr><th>Name</th><th>Category</th><th>Fuel</th><th>km/L</th><th></th></tr></thead>
+      <tbody id="vehicleRows"></tbody></table></div>
   </div>
   <div class="note" id="msg"></div>
 </div></div>
@@ -43,29 +59,51 @@
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CEBU_BOUNDS = [[9.4, 123.2], [11.4, 124.2]];
 let token = sessionStorage.getItem('token') || '', map = null, pick = null, marks = [];
 
 async function api(url, method = 'GET', body) {
   const r = await fetch(url, {method, headers: {'Content-Type': 'application/json', 'x-token': token}, body: body && JSON.stringify(body)});
+  const contentType = r.headers.get('content-type') || '';
+  if (!contentType.toLowerCase().includes('application/json')) {
+    throw new Error('The server returned a page instead of API data. Restart it with npm start from the cebu-fuel-finder project folder, then open http://localhost:3000.');
+  }
   const j = await r.json();
   if (!r.ok) throw new Error(j.error || 'Error');
   return j;
 }
 function initMap() {
   if (map) return map.invalidateSize();
-  map = L.map('map').setView([10.3157, 123.8854], 11);
+  map = L.map('map', {maxBounds: CEBU_BOUNDS, maxBoundsViscosity: 1}).setView([10.3157, 123.8854], 11);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 19, attribution: '© OpenStreetMap contributors'}).addTo(map);
   map.on('click', e => setPick(e.latlng.lat, e.latlng.lng));
 }
 function setPick(lat, lng) {
+  if (!inCebu(lat, lng)) { $('msg').textContent = 'Choose a station location within Cebu.'; return; }
   if (!pick) {
     pick = L.marker([lat, lng], {draggable: true}).addTo(map);
-    pick.on('dragend', () => { const p = pick.getLatLng(); fill(p.lat, p.lng); });
+    pick.on('dragend', () => {
+      const p = pick.getLatLng();
+      if (!inCebu(p.lat, p.lng)) {
+        pick.setLatLng([+$('la').value, +$('lo').value]);
+        $('msg').textContent = 'Station locations must stay within Cebu.';
+        return;
+      }
+      fill(p.lat, p.lng);
+    });
   } else pick.setLatLng([lat, lng]);
   fill(lat, lng);
 }
+function inCebu(lat, lng) {
+  return lat >= CEBU_BOUNDS[0][0] && lat <= CEBU_BOUNDS[1][0] &&
+    lng >= CEBU_BOUNDS[0][1] && lng <= CEBU_BOUNDS[1][1];
+}
 const fill = (lat, lng) => { $('la').value = (+lat).toFixed(5); $('lo').value = (+lng).toFixed(5); };
-['la', 'lo'].forEach(id => $(id).onchange = () => { if (!isNaN(+$('la').value) && !isNaN(+$('lo').value) && $('la').value && $('lo').value) { setPick(+$('la').value, +$('lo').value); map.setView([+$('la').value, +$('lo').value], 15); } });
+['la', 'lo'].forEach(id => $(id).onchange = () => {
+  const lat = +$('la').value, lng = +$('lo').value;
+  if ($('la').value && $('lo').value && inCebu(lat, lng)) { setPick(lat, lng); map.setView([lat, lng], 15); }
+  else if ($('la').value && $('lo').value) $('msg').textContent = 'Enter coordinates within Cebu.';
+});
 
 $('qGo').onclick = async () => {
   const q = $('q').value.trim(), box = $('qList'); if (!q) return;
@@ -74,8 +112,10 @@ $('qGo').onclick = async () => {
     const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ph&viewbox=123.2,11.4,124.2,9.4&bounded=1&q=' + encodeURIComponent(q));
     const d = await r.json();
     if (!d.length) { box.textContent = 'No results. Click the map instead.'; return; }
-    box.innerHTML = d.map(x => `<div class="item">${esc(x.display_name)}</div>`).join('');
-    [...box.children].forEach((el, i) => el.onclick = () => { box.innerHTML = ''; setPick(+d[i].lat, +d[i].lon); map.setView([+d[i].lat, +d[i].lon], 16); });
+    const results = d.filter(x => inCebu(+x.lat, +x.lon));
+    if (!results.length) { box.textContent = 'No results in Cebu. Click the map instead.'; return; }
+    box.innerHTML = results.map(x => `<div class="item">${esc(x.display_name)}</div>`).join('');
+    [...box.children].forEach((el, i) => el.onclick = () => { box.innerHTML = ''; setPick(+results[i].lat, +results[i].lon); map.setView([+results[i].lat, +results[i].lon], 16); });
   } catch (e) { box.textContent = 'Search unavailable. Click the map instead.'; }
 };
 $('q').onkeydown = e => { if (e.key === 'Enter') $('qGo').click(); };
@@ -83,17 +123,38 @@ $('q').onkeydown = e => { if (e.key === 'Enter') $('qGo').click(); };
 async function load() {
   const d = await api('/api/stations');
   $('rows').innerHTML = d.map(s => `<tr>
-    <td>${esc(s.name)}</td><td>${esc(s.area)}</td>
+    <td><input id="name${s.id}" value="${esc(s.name)}"></td>
+    <td><input id="brand${s.id}" value="${esc(s.brand || s.name.split(/[–-]/)[0].trim())}"></td>
+    <td><input id="area${s.id}" value="${esc(s.area)}"></td>
+    <td><input id="lat${s.id}" type="number" step="0.00001" value="${s.lat}"></td>
+    <td><input id="lng${s.id}" type="number" step="0.00001" value="${s.lng}"></td>
     <td><input id="g${s.id}" type="number" step="0.01" value="${s.gas}"></td>
     <td><input id="d${s.id}" type="number" step="0.01" value="${s.diesel}"></td>
     <td><button onclick="save(${s.id})">Save</button> <button class="alt" onclick="locate(${s.lat},${s.lng})">Map</button> <button class="red" onclick="del(${s.id})">Delete</button></td></tr>`).join('');
   marks.forEach(m => m.remove());
   marks = d.map(s => L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}`));
 }
+async function loadVehicles() {
+  const d = await api('/api/vehicles');
+  $('vehicleRows').innerHTML = d.map(v => `<tr>
+    <td><input id="vehicleName${v.id}" value="${esc(v.name)}"></td>
+    <td><input id="vehicleCategory${v.id}" value="${esc(v.category)}"></td>
+    <td><select id="vehicleFuel${v.id}"><option value="gas" ${v.fuel === 'gas' ? 'selected' : ''}>Gasoline</option><option value="diesel" ${v.fuel === 'diesel' ? 'selected' : ''}>Diesel</option></select></td>
+    <td><input id="vehicleKmL${v.id}" type="number" min="0.1" max="100" step="0.1" value="${v.kmL}"></td>
+    <td><button onclick="saveVehicle(${v.id})">Save</button> <button class="red" onclick="deleteVehicle(${v.id})">Delete</button></td>
+    </tr>`).join('');
+}
 const locate = (la, lo) => { map.setView([la, lo], 16); window.scrollTo({top: 0, behavior: 'smooth'}); };
-async function enter() { $('loginBox').style.display = 'none'; $('panel').style.display = 'block'; initMap(); await load(); }
+async function enter() { $('loginBox').style.display = 'none'; $('panel').style.display = 'block'; initMap(); await Promise.all([load(), loadVehicles()]); }
 async function save(id) {
-  try { await api('/api/stations/' + id, 'PUT', {gas: $('g' + id).value, diesel: $('d' + id).value}); $('msg').textContent = 'Prices saved ✔'; }
+  try {
+    await api('/api/stations/' + id, 'PUT', {
+      name: $('name' + id).value, brand: $('brand' + id).value, area: $('area' + id).value,
+      lat: $('lat' + id).value, lng: $('lng' + id).value,
+      gas: $('g' + id).value, diesel: $('d' + id).value
+    });
+    $('msg').textContent = 'Station details and prices saved ✔'; await load();
+  }
   catch (e) { $('msg').textContent = e.message; }
 }
 async function del(id) {
@@ -101,17 +162,53 @@ async function del(id) {
   try { await api('/api/stations/' + id, 'DELETE'); load(); } catch (e) { $('msg').textContent = e.message; }
 }
 $('loginBtn').onclick = async () => {
-  try { token = (await api('/api/login', 'POST', {password: $('pw').value})).token; sessionStorage.setItem('token', token); enter(); }
-  catch (e) { $('loginMsg').textContent = e.message; }
+  try { token = (await api('/api/login', 'POST', {password: $('pw').value})).token; sessionStorage.setItem('token', token); await enter(); }
+  catch (e) {
+    $('loginBox').style.display = 'block'; $('panel').style.display = 'none';
+    $('loginMsg').textContent = e.message; sessionStorage.removeItem('token'); token = '';
+  }
 };
 $('pw').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
+$('brand').onchange = () => { $('customBrandBox').style.display = $('brand').value === 'Other' ? 'block' : 'none'; };
 $('add').onclick = async () => {
   try {
-    await api('/api/stations', 'POST', {name: $('n').value, area: $('a').value, lat: $('la').value, lng: $('lo').value, gas: $('g').value, diesel: $('d').value});
-    ['n', 'a', 'la', 'lo', 'g', 'd', 'q'].forEach(i => $(i).value = '');
+    const brand = $('brand').value === 'Other' ? $('customBrand').value.trim() : $('brand').value;
+    await api('/api/stations', 'POST', {
+      name: brand + ' – ' + $('n').value.trim(), brand, area: $('a').value,
+      lat: $('la').value, lng: $('lo').value, gas: $('g').value, diesel: $('d').value
+    });
+    ['n', 'a', 'la', 'lo', 'g', 'd', 'q', 'customBrand'].forEach(i => $(i).value = '');
+    $('brand').value = 'Petron'; $('customBrandBox').style.display = 'none';
     if (pick) { pick.remove(); pick = null; }
-    $('msg').textContent = 'Station added to the map ✔'; load();
+    $('msg').textContent = 'Station added to the map ✔'; await load();
   } catch (e) { $('msg').textContent = e.message; }
 };
-if (token) api('/api/stations').then(enter).catch(() => {});
+$('addVehicle').onclick = async () => {
+  try {
+    await api('/api/vehicles', 'POST', {
+      name: $('vehicleName').value, category: $('vehicleCategory').value,
+      fuel: $('vehicleFuel').value, kmL: $('vehicleKmL').value
+    });
+    ['vehicleName', 'vehicleCategory', 'vehicleKmL'].forEach(i => $(i).value = '');
+    $('msg').textContent = 'Vehicle type added ✔'; await loadVehicles();
+  } catch (e) { $('msg').textContent = e.message; }
+};
+async function saveVehicle(id) {
+  try {
+    await api('/api/vehicles/' + id, 'PUT', {
+      name: $('vehicleName' + id).value, category: $('vehicleCategory' + id).value,
+      fuel: $('vehicleFuel' + id).value, kmL: $('vehicleKmL' + id).value
+    });
+    $('msg').textContent = 'Vehicle type saved ✔'; await loadVehicles();
+  } catch (e) { $('msg').textContent = e.message; }
+}
+async function deleteVehicle(id) {
+  if (!confirm('Delete this vehicle type?')) return;
+  try { await api('/api/vehicles/' + id, 'DELETE'); $('msg').textContent = 'Vehicle type deleted ✔'; await loadVehicles(); }
+  catch (e) { $('msg').textContent = e.message; }
+}
+if (token) enter().catch(e => {
+  $('loginBox').style.display = 'block'; $('panel').style.display = 'none';
+  $('loginMsg').textContent = e.message; sessionStorage.removeItem('token'); token = '';
+});
 </script></body></html>

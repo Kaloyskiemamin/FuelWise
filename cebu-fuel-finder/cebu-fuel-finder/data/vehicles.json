@@ -1,0 +1,107 @@
+[
+  {
+    "id": 1,
+    "name": "Toyota Vios",
+    "category": "Car",
+    "fuel": "gas",
+    "kmL": 13
+  },
+  {
+    "id": 2,
+    "name": "Toyota Wigo",
+    "category": "Car",
+    "fuel": "gas",
+    "kmL": 17
+  },
+  {
+    "id": 3,
+    "name": "Mitsubishi Mirage",
+    "category": "Car",
+    "fuel": "gas",
+    "kmL": 16
+  },
+  {
+    "id": 4,
+    "name": "Honda City",
+    "category": "Car",
+    "fuel": "gas",
+    "kmL": 13
+  },
+  {
+    "id": 5,
+    "name": "Suzuki Ertiga",
+    "category": "Van",
+    "fuel": "gas",
+    "kmL": 12
+  },
+  {
+    "id": 6,
+    "name": "Honda Click125i",
+    "category": "Motorcycle",
+    "fuel": "gas",
+    "kmL": 53
+  },
+  {
+    "id": 7,
+    "name": "Toyota Hilux",
+    "category": "Pickup",
+    "fuel": "diesel",
+    "kmL": 9
+  },
+  {
+    "id": 8,
+    "name": "Isuzu D-Max",
+    "category": "Pickup",
+    "fuel": "diesel",
+    "kmL": 10
+  },
+  {
+    "id": 9,
+    "name": "Mitsubishi Montero Sport",
+    "category": "SUV",
+    "fuel": "diesel",
+    "kmL": 10
+  },
+  {
+    "id": 10,
+    "name": "Toyota Innova",
+    "category": "Van",
+    "fuel": "diesel",
+    "kmL": 10
+  },
+  {
+    "id": 11,
+    "name": "Ford Ranger",
+    "category": "Pickup",
+    "fuel": "diesel",
+    "kmL": 9
+  },
+  {
+    "id": 12,
+    "name": "Toyota Fortuner",
+    "category": "SUV",
+    "fuel": "diesel",
+    "kmL": 9
+  },
+  {
+    "id": 13,
+    "name": "Bus",
+    "category": "Bus",
+    "fuel": "diesel",
+    "kmL": 4
+  },
+  {
+    "id": 14,
+    "name": "Passenger van",
+    "category": "Van",
+    "fuel": "diesel",
+    "kmL": 8
+  },
+  {
+    "id": 15,
+    "name": "Yamaha Nmax 155",
+    "category": "Motorcycle",
+    "fuel": "gas",
+    "kmL": 40
+  }
+]

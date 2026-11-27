@@ -9,7 +9,11 @@
 
 Admin password: admin123 (change it: set ADMIN_PASSWORD before npm start).
 You need internet for the map tiles (OpenStreetMap) and road routing (OSRM).
-Prices live in data/stations.json, and the admin page edits that file.
+Station details and prices live in data/stations.json. Vehicle choices and their
+fuel economy live in data/vehicles.json; both are editable from the admin page.
+The map and station coordinates are restricted to the Cebu area. Users can
+prioritize nearest stations, the lowest pump price, or best estimated total cost,
+and filter results by station brand.
 
 ## Files
 - server.js          Express back end + admin login + price editing API

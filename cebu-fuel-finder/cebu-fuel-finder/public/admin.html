@@ -1,59 +1,88 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Admin – Cebu Fuel Finder</title>
+<meta name="theme-color" content="#17191B">
+<title>FuelWise | Admin</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
-</head><body><div class="wrap">
-<h1>🔧 Admin</h1>
-<p class="sub"><a href="index.html">← Back to the finder</a></p>
+</head><body class="admin-page">
+<div class="admin-app">
+  <header class="topbar">
+    <div class="brand-lockup">
+      <img class="brand-logo" src="fuelwise-logo.png" alt="FuelWise">
+      <span class="brand-copy"><small>ADMINISTRATION</small></span>
+    </div>
+    <a class="admin-link" href="index.html">Back to finder <span aria-hidden="true">↗</span></a>
+  </header>
 
-<div class="card" id="loginBox">
-  <label>Admin password</label>
-  <input id="pw" type="password" placeholder="Password" style="max-width:280px">
-  <p><button id="loginBtn">Log in</button></p>
-  <div class="note" id="loginMsg">Default password is <code>admin123</code>. Change it with the ADMIN_PASSWORD environment variable.</div>
+  <main class="admin-main">
+    <div class="login-card" id="loginBox">
+      <span class="eyebrow">FUELWISE ADMIN</span>
+      <h1>Sign in to manage stations</h1>
+      <label for="pw">Admin password</label>
+      <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
+      <button id="loginBtn">Log in</button>
+      <div class="note" id="loginMsg" role="status" aria-live="polite">Demo password: <code>admin123</code>. This default is for local testing only; set the ADMIN_PASSWORD environment variable before deployment.</div>
+    </div>
+
+    <div id="panel" style="display:none">
+      <div class="admin-workspace">
+        <section class="admin-map-panel">
+          <div class="admin-section-heading">
+            <div><span class="eyebrow">LOCATION PICKER</span><h1>Station location</h1></div>
+            <span class="note">Search, click the map or drag the pin to set coordinates.</span>
+          </div>
+          <div class="inl admin-place-search"><input id="q" placeholder="Search a place or address in Cebu" aria-label="Search a place or address in Cebu"><button id="qGo" type="button">Search</button></div>
+          <div class="sugg" id="qList"></div>
+          <div id="map"></div>
+          <div class="map-caption">Coordinates are restricted to the Cebu service area.</div>
+        </section>
+
+        <aside class="admin-rail">
+          <section class="admin-section station-form">
+            <div class="admin-section-heading"><div><span class="eyebrow">STATION RECORD</span><h2>Add a gas station</h2></div></div>
+            <div class="grid">
+              <div><label for="brand">Station brand</label><select id="brand"><option>Petron</option><option>Shell</option><option>Caltex</option><option>Phoenix</option><option>Seaoil</option><option>Rephil</option><option>Unioil</option><option>Cleanfuel</option><option value="Other">Other</option></select></div>
+              <div id="customBrandBox" style="display:none"><label for="customBrand">Other brand</label><input id="customBrand" placeholder="Brand name" maxlength="60"></div>
+              <div><label for="n">Station / outlet name</label><input id="n" placeholder="Colon" required maxlength="80"></div>
+              <div><label for="a">Area / city</label><input id="a" placeholder="Mandaue" required maxlength="80"></div>
+              <div><label for="la">Latitude</label><input id="la" type="number" min="9.4" max="11.4" step="any" placeholder="Click the map" required></div>
+              <div><label for="lo">Longitude</label><input id="lo" type="number" min="123.2" max="124.2" step="any" placeholder="Click the map" required></div>
+              <div><label for="g">Gasoline ₱/L</label><input id="g" type="number" min="0.01" step="0.01" required></div>
+              <div><label for="d">Diesel ₱/L</label><input id="d" type="number" min="0.01" step="0.01" required></div>
+            </div>
+            <button id="add" type="button">Add station to map</button>
+          </section>
+
+          <section class="admin-section station-table-section">
+            <div class="admin-section-heading"><div><span class="eyebrow">CURRENT RECORDS</span><h2>Edit stations & prices</h2></div></div>
+            <div class="table-scroll"><table>
+              <thead><tr><th>Station</th><th>Brand</th><th>Area</th><th>Latitude</th><th>Longitude</th><th>Gasoline ₱/L</th><th>Diesel ₱/L</th><th></th></tr></thead>
+              <tbody id="rows"></tbody></table>
+            </div>
+          </section>
+
+          <section class="admin-section vehicle-section">
+            <div class="admin-section-heading"><div><span class="eyebrow">FLEET OPTIONS</span><h2>Vehicle types</h2></div></div>
+            <p class="note">Manage the vehicle choices and fuel economy used in trip estimates.</p>
+            <div class="grid vehicle-form">
+              <div><label for="vehicleName">Vehicle name</label><input id="vehicleName" placeholder="Passenger van" required maxlength="80"></div>
+              <div><label for="vehicleCategory">Vehicle category</label><input id="vehicleCategory" placeholder="Van" required maxlength="80"></div>
+              <div><label for="vehicleFuel">Fuel type</label><select id="vehicleFuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
+              <div><label for="vehicleKmL">Fuel economy (km/L)</label><input id="vehicleKmL" type="number" min="0.1" max="100" step="0.1" placeholder="10" required></div>
+            </div>
+            <button id="addVehicle">Add vehicle type</button>
+            <div class="table-scroll vehicle-table"><table>
+              <thead><tr><th>Name</th><th>Category</th><th>Fuel</th><th>km/L</th><th></th></tr></thead>
+              <tbody id="vehicleRows"></tbody></table>
+            </div>
+          </section>
+          <div class="admin-message" id="msg" role="status" aria-live="polite"></div>
+        </aside>
+      </div>
+    </div>
+  </main>
 </div>
-
-<div id="panel" style="display:none">
-  <div class="card"><b>Add a gas station</b>
-    <p class="note">Search a place, or click the map where the station is. You can drag the pin to adjust it.</p>
-    <div class="inl"><input id="q" placeholder="Search a place or address in Cebu"><button id="qGo">Search</button></div>
-    <div class="sugg" id="qList"></div>
-    <div id="map" style="height:360px;margin-top:10px"></div>
-    <div class="grid">
-      <div><label>Station brand</label><select id="brand"><option>Petron</option><option>Shell</option><option>Caltex</option><option>Phoenix</option><option>Seaoil</option><option>Rephil</option><option>Unioil</option><option>Cleanfuel</option><option value="Other">Other</option></select></div>
-      <div id="customBrandBox" style="display:none"><label>Other brand</label><input id="customBrand" placeholder="Brand name"></div>
-      <div><label>Station / outlet name</label><input id="n" placeholder="Colon"></div>
-      <div><label>Area / city</label><input id="a" placeholder="Mandaue"></div>
-      <div><label>Latitude</label><input id="la" placeholder="click the map"></div>
-      <div><label>Longitude</label><input id="lo" placeholder="click the map"></div>
-      <div><label>Gasoline ₱/L</label><input id="g" type="number" step="0.01"></div>
-      <div><label>Diesel ₱/L</label><input id="d" type="number" step="0.01"></div>
-    </div>
-    <p><button id="add">Add station to map</button></p>
-  </div>
-
-  <div class="card scroll"><b>Edit prices</b><table>
-    <thead><tr><th>Station</th><th>Brand</th><th>Area</th><th>Latitude</th><th>Longitude</th><th>Gasoline ₱/L</th><th>Diesel ₱/L</th><th></th></tr></thead>
-    <tbody id="rows"></tbody></table>
-  </div>
-  <div class="card">
-    <b>Vehicle types</b>
-    <p class="note">Add or edit vehicles available to users, including motorcycles, cars, vans and buses.</p>
-    <div class="grid">
-      <div><label>Vehicle name</label><input id="vehicleName" placeholder="Passenger van"></div>
-      <div><label>Vehicle category</label><input id="vehicleCategory" placeholder="Van"></div>
-      <div><label>Fuel type</label><select id="vehicleFuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
-      <div><label>Fuel economy (km/L)</label><input id="vehicleKmL" type="number" min="0.1" max="100" step="0.1" placeholder="10"></div>
-    </div>
-    <p><button id="addVehicle">Add vehicle type</button></p>
-    <div class="scroll"><table>
-      <thead><tr><th>Name</th><th>Category</th><th>Fuel</th><th>km/L</th><th></th></tr></thead>
-      <tbody id="vehicleRows"></tbody></table></div>
-  </div>
-  <div class="note" id="msg"></div>
-</div></div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
@@ -98,6 +127,17 @@ function inCebu(lat, lng) {
   return lat >= CEBU_BOUNDS[0][0] && lat <= CEBU_BOUNDS[1][0] &&
     lng >= CEBU_BOUNDS[0][1] && lng <= CEBU_BOUNDS[1][1];
 }
+function validateFields(ids) {
+  for (const id of ids) {
+    const field = $(id);
+    if (!field.checkValidity()) {
+      field.reportValidity();
+      field.focus();
+      return false;
+    }
+  }
+  return true;
+}
 const fill = (lat, lng) => { $('la').value = (+lat).toFixed(5); $('lo').value = (+lng).toFixed(5); };
 ['la', 'lo'].forEach(id => $(id).onchange = () => {
   const lat = +$('la').value, lng = +$('lo').value;
@@ -106,8 +146,8 @@ const fill = (lat, lng) => { $('la').value = (+lat).toFixed(5); $('lo').value = 
 });
 
 $('qGo').onclick = async () => {
-  const q = $('q').value.trim(), box = $('qList'); if (!q) return;
-  box.textContent = 'Searching…';
+  const q = $('q').value.trim(), box = $('qList'), button = $('qGo'); if (!q) { $('q').focus(); return; }
+  button.disabled = true; button.textContent = 'Searching…'; box.textContent = 'Searching Cebu…';
   try {
     const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ph&viewbox=123.2,11.4,124.2,9.4&bounded=1&q=' + encodeURIComponent(q));
     const d = await r.json();
@@ -116,13 +156,14 @@ $('qGo').onclick = async () => {
     if (!results.length) { box.textContent = 'No results in Cebu. Click the map instead.'; return; }
     box.innerHTML = results.map(x => `<div class="item">${esc(x.display_name)}</div>`).join('');
     [...box.children].forEach((el, i) => el.onclick = () => { box.innerHTML = ''; setPick(+results[i].lat, +results[i].lon); map.setView([+results[i].lat, +results[i].lon], 16); });
-  } catch (e) { box.textContent = 'Search unavailable. Click the map instead.'; }
+  } catch (e) { box.textContent = 'Search unavailable: ' + e.message + '. Click the map instead.'; }
+  finally { button.disabled = false; button.textContent = 'Search'; }
 };
 $('q').onkeydown = e => { if (e.key === 'Enter') $('qGo').click(); };
 
 async function load() {
   const d = await api('/api/stations');
-  $('rows').innerHTML = d.map(s => `<tr>
+  $('rows').innerHTML = d.length ? d.map(s => `<tr>
     <td><input id="name${s.id}" value="${esc(s.name)}"></td>
     <td><input id="brand${s.id}" value="${esc(s.brand || s.name.split(/[–-]/)[0].trim())}"></td>
     <td><input id="area${s.id}" value="${esc(s.area)}"></td>
@@ -130,19 +171,20 @@ async function load() {
     <td><input id="lng${s.id}" type="number" step="0.00001" value="${s.lng}"></td>
     <td><input id="g${s.id}" type="number" step="0.01" value="${s.gas}"></td>
     <td><input id="d${s.id}" type="number" step="0.01" value="${s.diesel}"></td>
-    <td><button onclick="save(${s.id})">Save</button> <button class="alt" onclick="locate(${s.lat},${s.lng})">Map</button> <button class="red" onclick="del(${s.id})">Delete</button></td></tr>`).join('');
+    <td><button onclick="save(${s.id})">Save</button> <button class="alt" onclick="locate(${s.lat},${s.lng})">Map</button> <button class="red" onclick="del(${s.id})">Delete</button></td></tr>`).join('') :
+    '<tr><td colspan="8">No stations yet. Add one using the form above.</td></tr>';
   marks.forEach(m => m.remove());
   marks = d.map(s => L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}`));
 }
 async function loadVehicles() {
   const d = await api('/api/vehicles');
-  $('vehicleRows').innerHTML = d.map(v => `<tr>
+  $('vehicleRows').innerHTML = d.length ? d.map(v => `<tr>
     <td><input id="vehicleName${v.id}" value="${esc(v.name)}"></td>
     <td><input id="vehicleCategory${v.id}" value="${esc(v.category)}"></td>
     <td><select id="vehicleFuel${v.id}"><option value="gas" ${v.fuel === 'gas' ? 'selected' : ''}>Gasoline</option><option value="diesel" ${v.fuel === 'diesel' ? 'selected' : ''}>Diesel</option></select></td>
     <td><input id="vehicleKmL${v.id}" type="number" min="0.1" max="100" step="0.1" value="${v.kmL}"></td>
     <td><button onclick="saveVehicle(${v.id})">Save</button> <button class="red" onclick="deleteVehicle(${v.id})">Delete</button></td>
-    </tr>`).join('');
+    </tr>`).join('') : '<tr><td colspan="5">No vehicle types yet. Add one above.</td></tr>';
 }
 const locate = (la, lo) => { map.setView([la, lo], 16); window.scrollTo({top: 0, behavior: 'smooth'}); };
 async function enter() { $('loginBox').style.display = 'none'; $('panel').style.display = 'block'; initMap(); await Promise.all([load(), loadVehicles()]); }
@@ -159,7 +201,8 @@ async function save(id) {
 }
 async function del(id) {
   if (!confirm('Delete this station?')) return;
-  try { await api('/api/stations/' + id, 'DELETE'); load(); } catch (e) { $('msg').textContent = e.message; }
+  try { await api('/api/stations/' + id, 'DELETE'); $('msg').textContent = 'Station deleted.'; await load(); }
+  catch (e) { $('msg').textContent = e.message; }
 }
 $('loginBtn').onclick = async () => {
   try { token = (await api('/api/login', 'POST', {password: $('pw').value})).token; sessionStorage.setItem('token', token); await enter(); }
@@ -169,8 +212,15 @@ $('loginBtn').onclick = async () => {
   }
 };
 $('pw').onkeydown = e => { if (e.key === 'Enter') $('loginBtn').click(); };
-$('brand').onchange = () => { $('customBrandBox').style.display = $('brand').value === 'Other' ? 'block' : 'none'; };
+$('brand').onchange = () => {
+  const isOther = $('brand').value === 'Other';
+  $('customBrandBox').style.display = isOther ? 'block' : 'none';
+  $('customBrand').required = isOther;
+};
 $('add').onclick = async () => {
+  const required = ['n', 'a', 'la', 'lo', 'g', 'd'];
+  if ($('brand').value === 'Other') required.push('customBrand');
+  if (!validateFields(required)) return;
   try {
     const brand = $('brand').value === 'Other' ? $('customBrand').value.trim() : $('brand').value;
     await api('/api/stations', 'POST', {
@@ -184,6 +234,7 @@ $('add').onclick = async () => {
   } catch (e) { $('msg').textContent = e.message; }
 };
 $('addVehicle').onclick = async () => {
+  if (!validateFields(['vehicleName', 'vehicleCategory', 'vehicleKmL'])) return;
   try {
     await api('/api/vehicles', 'POST', {
       name: $('vehicleName').value, category: $('vehicleCategory').value,

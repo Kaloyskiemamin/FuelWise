@@ -1,60 +1,109 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cebu Fuel Finder</title>
+<meta name="theme-color" content="#17191B">
+<title>FuelWise | Cebu Fuel Finder</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="style.css">
-</head><body><div class="wrap">
-<h1>⛽ Cebu Fuel Finder</h1>
-<p class="sub">Suggests the gas station with the lowest <b>total</b> cost, either near you or right on your way. You decide where to fill up.</p>
-
-<div class="card">
-  <label>What do you need?</label>
-  <div class="seg">
-    <label><input type="radio" name="mode" value="near" checked> Gas station near me</label>
-    <label><input type="radio" name="mode" value="route"> Stop for gas on my way somewhere</label>
-  </div>
-
-  <div class="sec"><label>Starting point</label>
-    <div class="inl"><input id="startQ" placeholder="Type a place, e.g. Ayala Center Cebu"><button id="startGo">Search</button></div>
-    <div class="sugg" id="startList"></div>
-    <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">
-      <button class="alt" id="gps">📍 Use my real-time location (optional)</button>
-      <button class="alt" id="pickStart">Pick on map</button>
+</head><body class="finder-page">
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand-lockup">
+      <img class="brand-logo" src="fuelwise-logo.png" alt="FuelWise">
+      <span class="brand-copy"><small>CEBU · FUEL & ROUTE PLANNER</small></span>
     </div>
-    <div class="note">Your location is only read if you press the real-time button, and it is not saved.</div>
-    <div class="note" id="startLabel"></div>
-  </div>
+    <section class="planner" aria-label="Trip planner">
+      <div class="trip-row">
+        <div class="mode-block">
+          <span class="eyebrow">PLAN YOUR TRIP</span>
+          <div class="seg" role="group" aria-label="Search mode">
+            <label><input type="radio" name="mode" value="near" checked><span>Nearby</span></label>
+            <label><input type="radio" name="mode" value="route"><span>Along route</span></label>
+          </div>
+        </div>
 
-  <div class="sec" id="destBox" style="display:none"><label>Destination</label>
-    <div class="inl"><input id="destQ" placeholder="Type where you’re going, e.g. Danao City"><button id="destGo">Search</button></div>
-    <div class="sugg" id="destList"></div>
-    <div style="margin-top:8px"><button class="alt" id="pickDest">Pick destination on map</button></div>
-    <div class="note" id="destLabel"></div>
-    <div style="margin-top:8px;max-width:260px"><label>Only suggest stations within this detour</label>
-      <select id="maxd"><option value="2">2 km extra</option><option value="5" selected>5 km extra</option><option value="10">10 km extra</option><option value="999">Any distance</option></select></div>
-  </div>
+        <div class="locations">
+          <div class="location-field">
+            <label for="startQ">STARTING POINT</label>
+            <div class="inl location-search"><input id="startQ" placeholder="Type a place, e.g. Ayala Center Cebu"><button id="startGo">Search</button></div>
+            <div class="sugg" id="startList"></div>
+            <details class="location-tools" id="startTools">
+              <summary>Use my location or pick on map</summary>
+              <div class="location-actions">
+                <button class="alt" id="gps">Use my location</button>
+                <button class="alt" id="pickStart">Pick on map</button>
+                <span class="privacy-note">Location is only read if requested; it is not saved.</span>
+              </div>
+            </details>
+            <div class="field-feedback" id="startLabel"></div>
+          </div>
 
-  <div class="grid sec">
-    <div><label>Fuel type</label><select id="fuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
-    <div><label>Vehicle</label><select id="car"></select></div>
-    <div id="customBox" style="display:none"><label>Your vehicle’s km/L</label><input id="kmL" type="number" value="12" min="1" max="100" step="0.1"></div>
-    <div><label>Station priority</label><select id="priority"><option value="value">Best overall value</option><option value="near">Nearest station</option><option value="price">Lowest pump price (may be farther)</option></select></div>
-    <div><label>Traffic</label><select id="traffic"><option value="1">Light</option><option value="0.87">Moderate</option><option value="0.77">Heavy (rush hour)</option></select></div>
-    <div><label>Liters to buy</label><input id="liters" type="number" value="20" min="1" max="200"></div>
-  </div>
-  <details class="sec">
-    <summary>Preferred station brands</summary>
-    <div class="brand-filters" id="brandFilters"></div>
-  </details>
-  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
-    <button id="find">Find stations</button><a class="btn alt" href="admin.html">Admin</a>
-  </div>
-  <div class="note" id="status"></div>
-</div>
+          <div class="location-field" id="destBox" style="display:none">
+            <label for="destQ">DESTINATION</label>
+            <div class="inl location-search"><input id="destQ" placeholder="Type where you’re going, e.g. Danao City"><button id="destGo">Search</button></div>
+            <div class="sugg" id="destList"></div>
+            <details class="location-tools" id="destTools">
+              <summary>Pick destination on map</summary>
+              <div class="location-actions"><button class="alt" id="pickDest">Choose on map</button><span class="field-feedback" id="destLabel"></span></div>
+            </details>
+          </div>
+        </div>
+      </div>
 
-<div id="map"></div>
-<div id="out"></div>
+      <div class="filter-row">
+        <details class="trip-options">
+          <summary><strong>Trip settings</strong><span>Fuel, vehicle, traffic and filters</span></summary>
+          <div class="trip-options-panel">
+            <div class="grid filter-grid">
+              <div><label for="fuel">Fuel type</label><select id="fuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
+              <div><label for="car">Vehicle</label><select id="car"></select></div>
+              <div id="customBox" style="display:none"><label for="kmL">Your vehicle’s km/L</label><input id="kmL" type="number" value="12" min="1" max="100" step="0.1"></div>
+              <div><label for="priority">Station priority</label><select id="priority"><option value="value">Best overall cost (fuel + time)</option><option value="near">Nearest station</option><option value="price">Lowest pump price (ignores travel cost)</option></select></div>
+              <div><label for="traffic">Static traffic estimate</label><select id="traffic" title="Static Cebu-wide demo scenarios; not live or route-specific."><option value="1">Light · off-peak</option><option value="0.87" selected>Moderate · typical</option><option value="0.77">Heavy · peak</option></select>
+                <span class="field-hint">Demo fuel-efficiency factors: 1.00× / 0.87× / 0.77×. Not live or route-specific.</span>
+                <label for="timeValue">Time value (₱/hr)</label><input id="timeValue" type="number" value="17" min="0" step="1" aria-describedby="timeValueHint">
+                <span class="field-hint" id="timeValueHint">Editable demo placeholder: ₱17/hr, using the higher fare you mentioned. Set 0 to ignore time.</span></div>
+              <div><label for="liters">Planned purchase</label><input id="liters" type="number" value="20" min="1" max="200" step="1"></div>
+              <div id="maxdBox" style="display:none"><label for="maxd">Maximum route detour</label><select id="maxd"><option value="2">2 km extra</option><option value="5" selected>5 km extra</option><option value="10">10 km extra</option><option value="999">Any distance</option></select></div>
+            </div>
+            <details class="brand-filter">
+              <summary>Station brands</summary>
+              <div class="brand-filters" id="brandFilters"></div>
+            </details>
+          </div>
+        </details>
+        <button class="find-button" id="find">Compare stations <span aria-hidden="true">→</span></button>
+        <div class="status-line" id="status" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+    <section class="selected-report" id="selectedReport" aria-label="Recommended station summary" hidden></section>
+    <div class="topbar-actions">
+      <span class="region-label"><span class="region-dot"></span> CEBU, PH</span>
+      <a class="admin-link" href="admin.html">Admin <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="finder-layout">
+    <aside class="results-column" aria-label="Station results">
+      <div class="results-heading"><div><span class="eyebrow">YOUR OPTIONS</span><h2>Station results</h2></div><span class="result-count" id="resultCount">—</span></div>
+      <div id="out"><div class="empty-state"><span class="empty-index">01</span><h3>Plan a fuel stop</h3><p>Choose a starting point, then find stations by estimated total trip cost.</p></div></div>
+    </aside>
+    <section class="map-column" aria-label="Cebu fuel station map">
+      <div class="map-overline"><span>CEBU ISLAND</span><span>Fuel stations · Demo prices, not live</span></div>
+      <div id="map" role="application" aria-label="Interactive map of Cebu fuel stations"></div>
+      <div class="traffic-map-status" id="trafficMapStatus" data-level="moderate" role="status" aria-live="polite">
+        <i class="traffic-map-dot" aria-hidden="true"></i>
+        <span>Simulated traffic: <strong id="trafficMapLabel">Moderate · typical</strong></span>
+        <small>Colored route segments are illustrative, not live. Green = light · amber = moderate · red = heavy.</small>
+      </div>
+      <div class="map-legend">
+        <span><i class="legend-dot value-good"></i> Good value · within 5%</span>
+        <span><i class="legend-dot value-compare"></i> Compare · 5–15% above</span>
+        <span><i class="legend-dot value-high"></i> Higher total · over 15%</span>
+        <span class="legend-note">Compared with the lowest estimated total shown.</span>
+      </div>
+    </section>
+  </main>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -76,10 +125,49 @@ async function apiData(url) {
 }
 const CEBU_BOUNDS = [[9.4, 123.2], [11.4, 124.2]];
 const STATION_BRANDS = ['Petron', 'Shell', 'Caltex', 'Phoenix', 'Seaoil', 'Rephil', 'Unioil', 'Cleanfuel'];
+const TRAFFIC_COLORS = {light: '#31865a', moderate: '#d59a28', heavy: '#b7473d'};
+const TRAFFIC_SCENARIOS = {
+  '1': {label: 'Light · off-peak', level: 'light', color: TRAFFIC_COLORS.light, pattern: ['light', 'light', 'moderate', 'light', 'light']},
+  '0.87': {label: 'Moderate · typical', level: 'moderate', color: TRAFFIC_COLORS.moderate, pattern: ['light', 'moderate', 'heavy', 'moderate', 'light']},
+  '0.77': {label: 'Heavy · peak', level: 'heavy', color: TRAFFIC_COLORS.heavy, pattern: ['moderate', 'heavy', 'heavy', 'heavy', 'moderate']}
+};
 const map = L.map('map', {maxBounds: CEBU_BOUNDS, maxBoundsViscosity: 1}).setView([10.3157, 123.8854], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
 const pin = (t, cls='') => L.divIcon({className:'', html:`<div class="pin ${cls}">${t}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
-let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], layers = [], all = [], shown = [], pickMode = 'start';
+let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], layers = [], all = [], shown = [], selectedStationId = null, selectedTrafficSegments = [], pickMode = 'start';
+
+function updateTrafficMapStatus() {
+  const scenario = TRAFFIC_SCENARIOS[$('traffic').value];
+  $('trafficMapStatus').dataset.level = scenario.level;
+  $('trafficMapLabel').textContent = scenario.label;
+  selectedTrafficSegments.forEach((segment, index) => {
+    segment.level = scenario.pattern[index % scenario.pattern.length];
+    segment.layer.setStyle({color: TRAFFIC_COLORS[segment.level]});
+  });
+}
+function addTrafficRoute(geometry) {
+  const scenario = TRAFFIC_SCENARIOS[$('traffic').value];
+  const lines = geometry.type === 'MultiLineString' ? geometry.coordinates : [geometry.coordinates];
+  const routeLayers = [];
+  selectedTrafficSegments = [];
+  lines.forEach(coordinates => {
+    if (coordinates.length < 2) return;
+    const points = coordinates.map(([lng, lat]) => [lat, lng]);
+    const outline = L.polyline(points, {color: '#fff', weight: 9, opacity: .95}).addTo(map);
+    routeLayers.push(outline); layers.push(outline);
+    const count = Math.min(scenario.pattern.length, points.length - 1);
+    for (let i = 0; i < count; i++) {
+      const start = Math.floor(i * (points.length - 1) / count);
+      const end = Math.floor((i + 1) * (points.length - 1) / count);
+      const level = scenario.pattern[i];
+      const segment = L.polyline(points.slice(start, end + 1), {color: TRAFFIC_COLORS[level], weight: 6, opacity: .95}).addTo(map);
+      routeLayers.push(segment); layers.push(segment);
+      selectedTrafficSegments.push({layer: segment, level});
+    }
+  });
+  if (!routeLayers.length) throw new Error('The route response did not contain road geometry.');
+  return L.featureGroup(routeLayers);
+}
 
 function haversine(a, b) {
   const r = x => x * Math.PI / 180, dLat = r(b[0]-a[0]), dLon = r(b[1]-a[1]);
@@ -118,8 +206,8 @@ function inCebu(lat, lng) {
 function setPoint(kind, ll, label) {
   if (!inCebu(ll[0], ll[1])) return say('Choose a location within Cebu. The map is limited to Cebu.');
   const isStart = kind === 'start';
-  if (isStart) { start = {ll, label}; if (mA) mA.remove(); mA = L.marker(ll, {icon: pin('A', 'me')}).addTo(map); $('startLabel').textContent = '✔ Start: ' + label; }
-  else { dest = {ll, label}; if (mB) mB.remove(); mB = L.marker(ll, {icon: pin('B', 'dest')}).addTo(map); $('destLabel').textContent = '✔ Destination: ' + label; }
+  if (isStart) { start = {ll, label}; if (mA) mA.remove(); mA = L.marker(ll, {icon: pin('A', 'me')}).addTo(map); $('startLabel').textContent = '✔ Start: ' + label; $('startTools').open = false; }
+  else { dest = {ll, label}; if (mB) mB.remove(); mB = L.marker(ll, {icon: pin('B', 'dest')}).addTo(map); $('destLabel').textContent = '✔ Destination: ' + label; $('destTools').open = false; }
   pickMode = 'start';
   map.setView(ll, 13);
   if (start && (mode() === 'near' || dest)) find();
@@ -155,7 +243,9 @@ $('pickStart').onclick = () => { pickMode = 'start'; say('Click the map to set y
 $('pickDest').onclick = () => { pickMode = 'dest'; say('Click the map to set your destination.'); };
 map.on('click', e => setPoint(pickMode, [e.latlng.lat, e.latlng.lng], 'Pinned on map'));
 document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
-  $('destBox').style.display = mode() === 'route' ? 'block' : 'none';
+  const routeMode = mode() === 'route';
+  $('destBox').style.display = routeMode ? 'block' : 'none';
+  $('maxdBox').style.display = routeMode ? 'block' : 'none';
   if (start && (mode() === 'near' || dest)) find();
 });
 
@@ -165,9 +255,17 @@ async function find() {
   const route = mode() === 'route';
   if (route && !dest) return say('Now set your destination.');
   const candidates = selectedStations();
-  if (!candidates.length) return say('No stations match your preferred brands. Select another brand or add stations in Admin.');
+  if (!candidates.length) {
+    all = []; shown = []; selectedStationId = null; drawPins();
+    $('selectedReport').hidden = true;
+    $('selectedReport').innerHTML = '';
+    $('out').innerHTML = '<div class="empty-state"><span class="empty-index">00</span><h3>No matching stations</h3><p>Change your brand filters or add stations from Admin.</p></div>';
+    $('resultCount').textContent = '0';
+    return say('No stations match your preferred brands. Select another brand or add stations in Admin.');
+  }
   say('Calculating road distances…');
   const fuel = $('fuel').value, car = vehicles.find(v => String(v.id) === $('car').value), traffic = +$('traffic').value;
+  const timeValue = Math.max(0, Number($('timeValue').value) || 0);
   const kmL = ($('car').value === 'custom' ? (+$('kmL').value || 12) : car.kmL) * traffic;
   const liters = Math.max(1, +$('liters').value || 20);
   const pts = [start.ll, ...(route ? [dest.ll] : []), ...candidates.map(s => [s.lat, s.lng])];
@@ -182,11 +280,17 @@ async function find() {
   const off = route ? 2 : 1;
   all = candidates.map((s, i) => {
     const k = i + off, toS = km(0, k);
-    let extra, mins;
-    if (route) { extra = Math.max(0, toS + km(k, 1) - km(0, 1)); mins = Math.max(0, mn(0, k) + mn(k, 1) - mn(0, 1)); }
-    else { extra = toS * 2; mins = mn(0, k); }
+    let extra, mins, valuedMins;
+    if (route) {
+      extra = Math.max(0, toS + km(k, 1) - km(0, 1));
+      mins = Math.max(0, mn(0, k) + mn(k, 1) - mn(0, 1));
+      valuedMins = mins;
+    } else {
+      extra = toS * 2; mins = mn(0, k); valuedMins = mins * 2;
+    }
     const price = s[fuel], tripL = extra / kmL;
-    return {...s, price, toS, extra, mins, tripL, travel: tripL * price, buy: price * liters, total: price * liters + tripL * price};
+    const travel = tripL * price, timeCost = valuedMins / 60 * timeValue;
+    return {...s, price, toS, extra, mins, tripL, travel, timeCost, buy: price * liters, total: price * liters + travel + timeCost};
   });
   const priority = $('priority').value;
   all.sort((a, b) => priority === 'near' ? a.toS - b.toS || a.total - b.total :
@@ -208,73 +312,127 @@ function drawPins() {
   pins.forEach(p => p.remove()); pins = [];
   stations.forEach(s => {
     const idx = shown.findIndex(x => x.id === s.id), r = shown[idx];
-    const m = L.marker([s.lat, s.lng], {icon: idx >= 0 ? pin(idx + 1, idx === 0 ? 'best' : '') : pin('⛽', 'sm')}).addTo(map);
+    const status = stationValueStatus(s);
+    const m = L.marker([s.lat, s.lng], {icon: stationIcon(s)}).addTo(map);
     m.bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}<br>Gasoline ${s.gas.toFixed(2)} · Diesel ${s.diesel.toFixed(2)} ₱/L` +
-      (r ? `<br>Total: <b>${peso(r.total)}</b><br><a href="#" onclick="showRoute(${s.id});return false">Show route</a>` : ''));
+      `<br>Value: <b>${esc(status ? status.label : 'Not in the current comparison')}</b>` +
+      (r ? `<br>Estimated total: <b>${peso(r.total)}</b><br><a href="#" onclick="showRoute(${s.id});return false">Show route</a>` : ''));
+    m.on('click', () => { if (r && start) showRoute(s.id); });
     pins.push(m);
   });
+}
+function stationValueStatus(station) {
+  const result = shown.find(candidate => candidate.id === station.id);
+  if (!result) return null;
+  const lowestTotal = Math.min(...shown.map(candidate => candidate.total));
+  const ratio = result.total / lowestTotal;
+  if (ratio <= 1.05) return {className: 'value-good', label: 'Good value (within 5% of lowest total)'};
+  if (ratio <= 1.15) return {className: 'value-compare', label: 'Compare (5–15% above lowest total)'};
+  return {className: 'value-high', label: 'Higher total (over 15% above lowest)'};
+}
+function stationIcon(station) {
+  const isRecommended = shown.length > 0 && shown[0].id === station.id;
+  const isSelected = selectedStationId === station.id;
+  const status = stationValueStatus(station);
+  if (map.getZoom() < 13 && !isRecommended && !isSelected) return pin('', `sm ${status ? status.className : ''}`);
+  const classes = ['price-marker'];
+  if (status) classes.push(status.className);
+  if (isRecommended) classes.push('recommended');
+  if (isSelected) classes.push('selected');
+  return L.divIcon({
+    className: '',
+    html: `<span class="${classes.join(' ')}">${peso(station[$('fuel').value])}</span>`,
+    iconSize: [68, 26],
+    iconAnchor: [34, 13]
+  });
+}
+map.on('zoomend', drawPins);
+function selectStation(id) {
+  selectedStationId = id;
+  document.querySelectorAll('.station-row').forEach(row => {
+    const selected = Number(row.dataset.stationId) === id;
+    row.classList.toggle('selected', selected);
+    row.setAttribute('aria-pressed', String(selected));
+  });
+  pins.forEach((marker, index) => marker.setIcon(stationIcon(stations[index])));
+}
+
+function priceUpdated(station) {
+  if (!station.updated) return '';
+  const updated = new Date(station.updated);
+  if (Number.isNaN(updated.getTime())) return '';
+  return ` · Updated ${updated.toLocaleDateString('en-PH', {day:'numeric', month:'short', year:'numeric'})}`;
 }
 
 function where(r, route) {
   return route ? `+${r.extra.toFixed(1)} km detour · +${Math.round(r.mins)} min` : `${r.toS.toFixed(1)} km away · ~${Math.round(r.mins)} min`;
 }
 function render(source, route, warn) {
-  const b = shown[0], w = [...shown].sort((x, y) => x.total - y.total).pop();
-  const cheap = [...shown].sort((x, y) => x.price - y.price)[0];
-  let h = `<div class="card best"><div class="row"><b>🏆 Suggested: ${esc(b.name)} <span style="font-weight:400;color:var(--muted)">· ${esc(b.area)}</span></b><span class="total">${peso(b.total)}</span></div>
-    <div class="stats"><span>${b.price.toFixed(2)} ₱/L</span><span>${where(b, route)}</span><span>Extra driving fuel: ${b.tripL.toFixed(2)} L (${peso(b.travel)})</span></div>`;
-  if (shown.length > 1 && $('priority').value === 'value') h += `<div class="stats">Saves you ${peso(w.total - b.total)} vs the costliest option listed.</div>`;
-  if (cheap.id !== b.id) h += `<div class="tip">💡 ${esc(cheap.name)} has the lowest pump price, but ${route ? 'the detour' : 'the trip'} costs more than it saves.</div>`;
-  if (warn) h += `<div class="tip">⚠️ ${esc(warn)}</div>`;
-  h += `<div class="note">This is only a suggestion. Tap any station below to see its route and choose where you fill up.</div><div id="route" style="margin-top:10px"></div></div>
-    <div class="card"><b>${route ? 'Stations on your way' : 'Stations near you'}, best first</b> <span class="note">(${source})</span>`;
-  shown.forEach((r, i) => h += `<div class="item" onclick="showRoute(${r.id})"><div class="row"><span><b>${i + 1}. ${esc(r.name)}</b> <span style="color:var(--muted)">· ${esc(r.area)}</span></span><b>${peso(r.total)}</b></div>
-    <div class="stats"><span>${r.price.toFixed(2)} ₱/L</span><span>${where(r, route)}</span><span>Buy ${peso(r.buy)}</span><span>Extra fuel ${peso(r.travel)}</span></div></div>`);
-  $('out').innerHTML = h + `<div class="note">${route
-    ? 'Total = (price × liters) + (extra detour km ÷ effective km/L × price). Detour = (start→station + station→destination) − direct trip.'
-    : 'Total = (price × liters) + (round-trip km ÷ effective km/L × price).'} Effective km/L = vehicle km/L × traffic factor.</div></div>`;
+  const b = shown[0];
+  const reason = $('priority').value === 'near' ? 'Nearest by road distance' :
+    $('priority').value === 'price' ? 'Lowest pump price' : 'Lowest estimated total cost';
+  $('selectedReport').innerHTML = `<section class="recommendation">
+    <div class="recommendation-kicker"><span>RECOMMENDED</span><span class="recommendation-reason">${esc(reason)}</span></div>
+    <div class="recommendation-title"><div><h3>${esc(b.name)}</h3><span class="station-area">${esc(stationBrand(b))} · ${esc(b.area)}</span></div>
+      <div class="estimated-total"><strong>${peso(b.total)}</strong><span>estimated total</span></div></div>
+    <div class="recommendation-metrics">
+      <div><span>${route ? 'Route detour' : 'Road distance'}</span><strong>${route ? `+${b.extra.toFixed(1)} km` : `${b.toS.toFixed(1)} km`}</strong></div>
+      <div><span>Trip fuel</span><strong>${b.tripL.toFixed(2)} L · ${peso(b.travel)}</strong></div>
+      <div><span>Purchase · ${$('liters').value} L</span><strong>${peso(b.buy)}</strong></div>
+    </div>
+    <p class="selected-report-note${warn ? ' warning' : ''}">${esc(warn || 'Total includes fuel purchase, trip fuel and time value.')}</p>
+    <div id="route" class="route-details"></div>
+  </section>`;
+  $('selectedReport').hidden = false;
+  let h = `<div class="list-heading"><div><span class="eyebrow">${route ? 'ALONG YOUR ROUTE' : 'NEAR YOUR START'}</span><h3>Compare stations</h3></div><span class="data-source">${esc(source)}</span></div>
+    <div class="station-list">`;
+  shown.forEach((r, i) => h += `<div class="station-row${r.id === selectedStationId ? ' selected' : ''}" data-station-id="${r.id}" role="button" tabindex="0" aria-pressed="${r.id === selectedStationId}" onclick="showRoute(${r.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showRoute(${r.id})}">
+    <div class="station-row-main"><div class="station-name"><span class="station-rank">${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(r.name)}</strong><span>${esc(stationBrand(r))} · ${esc(r.area)}</span></div></div>
+      <div class="station-price"><strong>${peso(r.price)}</strong><span>/ L</span></div></div>
+    <div class="station-row-meta"><span>${where(r, route)}</span><span>${peso(r.buy)} purchase</span><span>${peso(r.travel)} trip fuel</span><span>${peso(r.timeCost)} time value</span></div>
+    ${priceUpdated(r) ? `<div class="price-updated">${priceUpdated(r)}</div>` : ''}</div>`);
+  $('out').innerHTML = h + `</div><p class="calculation-note">Total = purchase + travel fuel + time value. ${route ? 'Costs use the route detour.' : 'Nearby travel costs assume a round trip.'} Traffic is a static estimate.</p>`;
+  $('resultCount').textContent = String(shown.length).padStart(2, '0');
   say(`Showing ${shown.length} station(s).`);
 }
 
-function stepText(s) {
-  const m = s.maneuver, mod = m.modifier || '', on = s.name ? ' onto ' + esc(s.name) : '';
-  if (m.type === 'depart') return 'Start driving' + (s.name ? ' on ' + esc(s.name) : '');
-  if (m.type === 'arrive') return 'Arrive';
-  if (m.type === 'roundabout' || m.type === 'rotary') return 'Take the roundabout' + on;
-  return (m.type === 'turn' || m.type === 'end of road' ? 'Turn ' : 'Continue ') + mod + on;
-}
 async function osrm(points) {
-  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${points.map(p => p[1] + ',' + p[0]).join(';')}?overview=full&geometries=geojson&steps=true`);
+  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${points.map(p => p[1] + ',' + p[0]).join(';')}?overview=full&geometries=geojson`);
   return (await r.json()).routes[0];
 }
 async function showRoute(id) {
   const s = shown.find(x => x.id === id); if (!s || !start) return;
+  selectStation(id);
   layers.forEach(l => l.remove()); layers = [];
+  selectedTrafficSegments = [];
   const route = mode() === 'route' && dest, box = $('route');
   const g = `https://www.google.com/maps/dir/?api=1&origin=${start.ll}&destination=${route ? dest.ll : [s.lat, s.lng]}${route ? '&waypoints=' + s.lat + ',' + s.lng : ''}&travelmode=driving`;
   try {
     if (route) layers.push(L.geoJSON((await osrm([start.ll, dest.ll])).geometry, {style: {color: '#64707f', weight: 4, dashArray: '6 8', opacity: .8}}).addTo(map));
     const rt = await osrm(route ? [start.ll, [s.lat, s.lng], dest.ll] : [start.ll, [s.lat, s.lng]]);
-    const line = L.geoJSON(rt.geometry, {style: {color: '#2563eb', weight: 6, opacity: .85}}).addTo(map); layers.push(line);
+    const line = addTrafficRoute(rt.geometry);
     map.fitBounds(line.getBounds(), {padding: [40, 40]});
-    const steps = rt.legs.flatMap(l => l.steps).filter(x => x.distance > 0 || x.maneuver.type === 'arrive');
-    if (box) box.innerHTML = `<b>${route ? 'Trip with a stop at' : 'Route to'} ${esc(s.name)}:</b> ${(rt.distance / 1000).toFixed(1)} km · ~${Math.round(rt.duration / 60)} min${route ? ' <span class="note">(grey dashed = your direct route)</span>' : ''}
-      <ol class="steps">${steps.map(x => `<li>${stepText(x)} <span class="note">(${x.distance >= 1000 ? (x.distance / 1000).toFixed(1) + ' km' : Math.round(x.distance) + ' m'})</span></li>`).join('')}</ol>
-      <p><a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a></p>`;
+    if (box) box.innerHTML = `<span>${route ? 'Route with stop' : 'Road route'} · ${(rt.distance / 1000).toFixed(1)} km · ~${Math.round(rt.duration / 60)} min</span>
+      <a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
   } catch (e) {
-    if (box) box.innerHTML = `Couldn’t load the road route (offline?). <a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
+    if (box) box.innerHTML = `<span>Road route unavailable.</span><a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
   }
 }
 
-$('find').onclick = find;
+$('find').onclick = () => {
+  document.querySelector('.trip-options').open = false;
+  find();
+};
 $('fuel').onchange = () => { fillCars(); if (all.length) find(); };
  $('car').onchange = () => { $('customBox').style.display = $('car').value === 'custom' ? 'block' : 'none'; if (all.length) find(); };
-['priority', 'traffic', 'liters', 'kmL', 'maxd'].forEach(id => $(id).onchange = () => { if (all.length) find(); });
+$('traffic').onchange = () => { updateTrafficMapStatus(); if (all.length) find(); };
+['priority', 'timeValue', 'liters', 'kmL', 'maxd'].forEach(id => $(id).onchange = () => { if (all.length) find(); });
  $('brandFilters').onchange = () => { if (start) find(); };
+updateTrafficMapStatus();
 apiData('/api/stations').then(d => {
   stations = d;
   fillBrandFilters();
-  d.forEach(s => pins.push(L.marker([s.lat, s.lng], {icon: pin('⛽', 'sm')}).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>Gasoline ${s.gas.toFixed(2)} · Diesel ${s.diesel.toFixed(2)} ₱/L`)));
+  drawPins();
   if (start && (mode() === 'near' || dest)) find();
 }).catch(e => say(e.message));
 apiData('/api/vehicles').then(d => { vehicles = d; fillCars(); }).catch(e => say(e.message));

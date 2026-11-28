@@ -9,8 +9,20 @@
 
 Admin password: admin123 (change it: set ADMIN_PASSWORD before npm start).
 You need internet for the map tiles (OpenStreetMap) and road routing (OSRM).
-Station details and prices live in data/stations.json. Vehicle choices and their
-fuel economy live in data/vehicles.json; both are editable from the admin page.
+Station details and prices live in data/stations.json. Seed prices are demo
+estimates, not current pump prices. The Cebu City and Lapu-Lapu locations added
+from OpenStreetMap include their OSM IDs in the data; this curated list is not
+exhaustive and map data may be out of date. OpenStreetMap contributors' data is
+available under the Open Database License (ODbL).
+Traffic is a user-selected static demo scenario: light uses a 1.00 fuel-economy
+factor, moderate 0.87, and heavy 0.77; estimated travel time is adjusted by the
+inverse of that factor. These are illustrative Cebu-wide assumptions, not live
+or route-specific traffic data. Route overlays use illustrative colored segments
+generated from the selected scenario; they do not represent observed congestion.
+Station marker colors compare estimated total costs with the lowest result shown:
+green is within 5%, amber is 5–15% above it, and red is over 15% above it.
+Vehicle choices and their fuel economy live in data/vehicles.json; both are
+editable from the admin page.
 The map and station coordinates are restricted to the Cebu area. Users can
 prioritize nearest stations, the lowest pump price, or best estimated total cost,
 and filter results by station brand.

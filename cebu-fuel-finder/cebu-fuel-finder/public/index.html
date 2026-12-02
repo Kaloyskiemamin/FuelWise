@@ -58,11 +58,7 @@
               <div><label for="fuel">Fuel type</label><select id="fuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
               <div><label for="car">Vehicle</label><select id="car"></select></div>
               <div id="customBox" style="display:none"><label for="kmL">Your vehicle’s km/L</label><input id="kmL" type="number" value="12" min="1" max="100" step="0.1"></div>
-              <div><label for="priority">Station priority</label><select id="priority"><option value="value">Best overall cost (fuel + time)</option><option value="near">Nearest station</option><option value="price">Lowest pump price (ignores travel cost)</option></select></div>
-              <div><label for="traffic">Static traffic estimate</label><select id="traffic" title="Static Cebu-wide demo scenarios; not live or route-specific."><option value="1">Light · off-peak</option><option value="0.87" selected>Moderate · typical</option><option value="0.77">Heavy · peak</option></select>
-                <span class="field-hint">Demo fuel-efficiency factors: 1.00× / 0.87× / 0.77×. Not live or route-specific.</span>
-                <label for="timeValue">Time value (₱/hr)</label><input id="timeValue" type="number" value="17" min="0" step="1" aria-describedby="timeValueHint">
-                <span class="field-hint" id="timeValueHint">Editable demo placeholder: ₱17/hr, using the higher fare you mentioned. Set 0 to ignore time.</span></div>
+              <div><label for="priority">Station priority</label><select id="priority"><option value="value">Best overall fuel cost</option><option value="near">Nearest station</option><option value="price">Lowest pump price (ignores travel cost)</option></select></div>
               <div><label for="liters">Planned purchase</label><input id="liters" type="number" value="20" min="1" max="200" step="1"></div>
               <div id="maxdBox" style="display:none"><label for="maxd">Maximum route detour</label><select id="maxd"><option value="2">2 km extra</option><option value="5" selected>5 km extra</option><option value="10">10 km extra</option><option value="999">Any distance</option></select></div>
             </div>
@@ -82,19 +78,21 @@
       <a class="admin-link" href="admin.html">Admin <span aria-hidden="true">↗</span></a>
     </div>
   </header>
-
   <main class="finder-layout">
     <aside class="results-column" aria-label="Station results">
       <div class="results-heading"><div><span class="eyebrow">YOUR OPTIONS</span><h2>Station results</h2></div><span class="result-count" id="resultCount">—</span></div>
       <div id="out"><div class="empty-state"><span class="empty-index">01</span><h3>Plan a fuel stop</h3><p>Choose a starting point, then find stations by estimated total trip cost.</p></div></div>
     </aside>
     <section class="map-column" aria-label="Cebu fuel station map">
-      <div class="map-overline"><span>CEBU ISLAND</span><span>Fuel stations · Demo prices, not live</span></div>
+      <div class="map-overline">
+        <span>CEBU ISLAND</span>
+        <div class="map-overline-actions">
+          <span>Reference prices · PH national average · 23 Nov 2026</span>
+        </div>
+      </div>
       <div id="map" role="application" aria-label="Interactive map of Cebu fuel stations"></div>
-      <div class="traffic-map-status" id="trafficMapStatus" data-level="moderate" role="status" aria-live="polite">
-        <i class="traffic-map-dot" aria-hidden="true"></i>
-        <span>Simulated traffic: <strong id="trafficMapLabel">Moderate · typical</strong></span>
-        <small>Colored route segments are illustrative, not live. Green = light · amber = moderate · red = heavy.</small>
+      <div id="trafficTileError" class="traffic-tile-error" role="status" aria-live="polite" hidden>
+        Live traffic unavailable. Check TomTom Traffic Flow API access.
       </div>
       <div class="map-legend">
         <span><i class="legend-dot value-good"></i> Good value · within 5%</span>
@@ -104,17 +102,44 @@
       </div>
     </section>
   </main>
+
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const peso = n => '₱' + n.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2});
+const numberOrNaN = value => {
+  if (typeof value === 'number') return Number.isFinite(value) ? value : NaN;
+  if (typeof value === 'string' && value.trim() !== '') return Number(value);
+  return NaN;
+};
+const priceText = value => Number.isFinite(numberOrNaN(value)) ? numberOrNaN(value).toFixed(2) : '—';
+const peso = value => {
+  const amount = numberOrNaN(value);
+  return Number.isFinite(amount) ? '₱' + amount.toLocaleString('en-PH', {minimumFractionDigits:2, maximumFractionDigits:2}) : '—';
+};
 const say = t => $('status').textContent = t;
 const mode = () => document.querySelector('input[name=mode]:checked').value;
-async function apiData(url) {
-  const response = await fetch(url);
+
+async function fetchWithTimeout(url, options = {}) {
+  const {timeout = 15000, signal, ...fetchOptions} = options;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  if (signal) {
+    if (signal.aborted) controller.abort();
+    else signal.addEventListener('abort', abort, {once: true});
+  }
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    return await fetch(url, {...fetchOptions, signal: controller.signal});
+  } finally {
+    clearTimeout(timer);
+    if (signal) signal.removeEventListener('abort', abort);
+  }
+}
+async function fetchJson(url, options = {}) {
+  const response = await fetchWithTimeout(url, options);
   const contentType = response.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) {
     throw new Error('The server returned a page instead of API data. Restart it with npm start from the cebu-fuel-finder project folder, then open http://localhost:3000.');
@@ -123,51 +148,92 @@ async function apiData(url) {
   if (!response.ok) throw new Error(data.error || 'The server request failed.');
   return data;
 }
+const apiData = url => fetchJson(url);
 const CEBU_BOUNDS = [[9.4, 123.2], [11.4, 124.2]];
-const STATION_BRANDS = ['Petron', 'Shell', 'Caltex', 'Phoenix', 'Seaoil', 'Rephil', 'Unioil', 'Cleanfuel'];
-const TRAFFIC_COLORS = {light: '#31865a', moderate: '#d59a28', heavy: '#b7473d'};
-const TRAFFIC_SCENARIOS = {
-  '1': {label: 'Light · off-peak', level: 'light', color: TRAFFIC_COLORS.light, pattern: ['light', 'light', 'moderate', 'light', 'light']},
-  '0.87': {label: 'Moderate · typical', level: 'moderate', color: TRAFFIC_COLORS.moderate, pattern: ['light', 'moderate', 'heavy', 'moderate', 'light']},
-  '0.77': {label: 'Heavy · peak', level: 'heavy', color: TRAFFIC_COLORS.heavy, pattern: ['moderate', 'heavy', 'heavy', 'heavy', 'moderate']}
-};
 const map = L.map('map', {maxBounds: CEBU_BOUNDS, maxBoundsViscosity: 1}).setView([10.3157, 123.8854], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
-const pin = (t, cls='') => L.divIcon({className:'', html:`<div class="pin ${cls}">${t}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
-let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], layers = [], all = [], shown = [], selectedStationId = null, selectedTrafficSegments = [], pickMode = 'start';
+const trafficPane = map.createPane('trafficPane');
+trafficPane.style.zIndex = '450';
+const directRoutePane = map.createPane('directRoutePane');
+directRoutePane.style.zIndex = '460';
+const routeTrafficPane = map.createPane('routeTrafficPane');
+routeTrafficPane.style.zIndex = '480';
 
-function updateTrafficMapStatus() {
-  const scenario = TRAFFIC_SCENARIOS[$('traffic').value];
-  $('trafficMapStatus').dataset.level = scenario.level;
-  $('trafficMapLabel').textContent = scenario.label;
-  selectedTrafficSegments.forEach((segment, index) => {
-    segment.level = scenario.pattern[index % scenario.pattern.length];
-    segment.layer.setStyle({color: TRAFFIC_COLORS[segment.level]});
-  });
-}
-function addTrafficRoute(geometry) {
-  const scenario = TRAFFIC_SCENARIOS[$('traffic').value];
-  const lines = geometry.type === 'MultiLineString' ? geometry.coordinates : [geometry.coordinates];
-  const routeLayers = [];
-  selectedTrafficSegments = [];
-  lines.forEach(coordinates => {
-    if (coordinates.length < 2) return;
-    const points = coordinates.map(([lng, lat]) => [lat, lng]);
-    const outline = L.polyline(points, {color: '#fff', weight: 9, opacity: .95}).addTo(map);
-    routeLayers.push(outline); layers.push(outline);
-    const count = Math.min(scenario.pattern.length, points.length - 1);
-    for (let i = 0; i < count; i++) {
-      const start = Math.floor(i * (points.length - 1) / count);
-      const end = Math.floor((i + 1) * (points.length - 1) / count);
-      const level = scenario.pattern[i];
-      const segment = L.polyline(points.slice(start, end + 1), {color: TRAFFIC_COLORS[level], weight: 6, opacity: .95}).addTo(map);
-      routeLayers.push(segment); layers.push(segment);
-      selectedTrafficSegments.push({layer: segment, level});
+// Transparent live traffic tiles layered over the existing Leaflet map.
+const tomtomTrafficLayer = L.tileLayer('/api/traffic/flow/{z}/{x}/{y}.png', {
+  pane: 'trafficPane',
+  opacity: 0.9,
+  minNativeZoom: 12,
+  maxZoom: 22,
+  attribution: 'Traffic data © TomTom',
+  updateWhenIdle: true,
+  keepBuffer: 2
+});
+
+let trafficCheckbox = null;
+let trafficTileErrorReported = false;
+tomtomTrafficLayer.on('tileerror', () => {
+  if (trafficTileErrorReported) return;
+  trafficTileErrorReported = true;
+  if (trafficCheckbox) trafficCheckbox.checked = false;
+  map.removeLayer(tomtomTrafficLayer);
+  $('trafficTileError').hidden = false;
+});
+
+// Start with live traffic visible.
+tomtomTrafficLayer.addTo(map);
+
+// Add a simple checkbox to turn the live traffic layer on and off.
+const trafficToggle = L.control({ position: 'topright' });
+
+trafficToggle.onAdd = function () {
+  const container = L.DomUtil.create('div', 'leaflet-control tomtom-traffic-toggle');
+  container.style.background = '#ffffff';
+  container.style.padding = '9px 12px';
+  container.style.borderRadius = '8px';
+  container.style.boxShadow = '0 1px 5px rgba(0,0,0,.35)';
+  container.style.font = '13px Arial, sans-serif';
+
+  const label = L.DomUtil.create('label', '', container);
+  label.style.display = 'flex';
+  label.style.alignItems = 'center';
+  label.style.gap = '7px';
+  label.style.cursor = 'pointer';
+  label.style.fontWeight = '600';
+
+  const checkbox = L.DomUtil.create('input', '', label);
+  trafficCheckbox = checkbox;
+  checkbox.type = 'checkbox';
+  checkbox.checked = true;
+  checkbox.setAttribute('aria-label', 'Show live TomTom traffic');
+
+  label.appendChild(document.createTextNode('Live traffic'));
+
+  L.DomEvent.disableClickPropagation(container);
+  L.DomEvent.on(checkbox, 'change', function () {
+    if (checkbox.checked) {
+      trafficTileErrorReported = false;
+      $('trafficTileError').hidden = true;
+      tomtomTrafficLayer.addTo(map);
+    } else {
+      map.removeLayer(tomtomTrafficLayer);
     }
   });
-  if (!routeLayers.length) throw new Error('The route response did not contain road geometry.');
-  return L.featureGroup(routeLayers);
-}
+
+  return container;
+};
+
+trafficToggle.addTo(map);
+
+// Refresh visible traffic tiles every three minutes.
+setInterval(() => {
+  if (map.hasLayer(tomtomTrafficLayer)) {
+    tomtomTrafficLayer.redraw();
+  }
+}, 180000);
+
+const pin = (t, cls='') => L.divIcon({className:'', html:`<div class="pin ${cls}">${t}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
+let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], routeLayers = [], routeTrafficLayers = [], directRouteLayers = [], directRouteTrafficLayers = [], trafficRoutes = [], directRoute = null, directRouteSource = '', directRouteError = '', directRouteTrafficMessage = '', directRouteKey = '', routeSource = '', routeNotice = '', tomtomRoutingUnavailable = false, selectedRouteIndex = -1, trafficSegmentController = null, directRouteController = null, all = [], shown = [], selectedStationId = null, pickMode = null, searchSeq = 0, routeSeq = 0, routeController = null;
 
 function haversine(a, b) {
   const r = x => x * Math.PI / 180, dLat = r(b[0]-a[0]), dLon = r(b[1]-a[1]);
@@ -177,25 +243,23 @@ function haversine(a, b) {
 function fillCars() {
   const f = $('fuel').value;
   $('car').innerHTML = vehicles.filter(v => v.fuel === f).map(v =>
-    `<option value="${v.id}">${esc(v.category)} · ${esc(v.name)} (${v.kmL} km/L)</option>`).join('') +
+    `<option value="${esc(v.id)}">${esc(v.category)} · ${esc(v.name)} (${esc(v.kmL)} km/L)</option>`).join('') +
     '<option value="custom">Other (enter km/L)</option>';
   $('customBox').style.display = $('car').value === 'custom' ? 'block' : 'none';
 }
 function stationBrand(station) {
-  return station.brand || station.name.split(/[–-]/)[0].trim();
+  return (station.brand || String(station.name || '').split(/[–-]/)[0]).trim();
 }
 function fillBrandFilters() {
-  const brands = [...new Set([...STATION_BRANDS, ...stations.map(stationBrand)])];
-  $('brandFilters').innerHTML = brands.map(brand =>
-    `<label><input type="checkbox" value="${esc(brand)}" checked> ${esc(brand)}</label>`).join('') +
-    '<label><input type="checkbox" value="__other" checked> Other</label>';
+  const brands = [...new Set(stations.map(stationBrand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+  $('brandFilters').innerHTML = brands.length
+    ? brands.map(brand =>
+      `<label><input type="checkbox" value="${esc(brand)}" checked> ${esc(brand)}</label>`).join('')
+    : '<span class="note">No station brands loaded.</span>';
 }
 function selectedStations() {
-  const chosen = [...$('brandFilters').querySelectorAll('input:checked')].map(input => input.value);
-  return stations.filter(s => {
-    const brand = stationBrand(s);
-    return chosen.includes(brand) || (chosen.includes('__other') && !STATION_BRANDS.includes(brand));
-  });
+  const chosen = new Set([...$('brandFilters').querySelectorAll('input:checked')].map(input => input.value));
+  return stations.filter(s => chosen.has(stationBrand(s)));
 }
 function inCebu(lat, lng) {
   return lat >= CEBU_BOUNDS[0][0] && lat <= CEBU_BOUNDS[1][0] &&
@@ -208,7 +272,8 @@ function setPoint(kind, ll, label) {
   const isStart = kind === 'start';
   if (isStart) { start = {ll, label}; if (mA) mA.remove(); mA = L.marker(ll, {icon: pin('A', 'me')}).addTo(map); $('startLabel').textContent = '✔ Start: ' + label; $('startTools').open = false; }
   else { dest = {ll, label}; if (mB) mB.remove(); mB = L.marker(ll, {icon: pin('B', 'dest')}).addTo(map); $('destLabel').textContent = '✔ Destination: ' + label; $('destTools').open = false; }
-  pickMode = 'start';
+  pickMode = null;
+  map.getContainer().style.cursor = '';
   map.setView(ll, 13);
   if (start && (mode() === 'near' || dest)) find();
 }
@@ -216,8 +281,7 @@ async function search(inputId, listId, kind) {
   const q = $(inputId).value.trim(), box = $(listId); if (!q) return;
   box.textContent = 'Searching…';
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ph&viewbox=123.2,11.4,124.2,9.4&bounded=1&q=' + encodeURIComponent(q));
-    const d = await r.json();
+    const d = await fetchJson('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ph&viewbox=123.2,11.4,124.2,9.4&bounded=1&q=' + encodeURIComponent(q), {timeout: 15000});
     if (!d.length) { box.textContent = 'No results in Cebu. Try a landmark, or use “Pick on map”.'; return; }
     const results = d.filter(x => inCebu(+x.lat, +x.lon));
     if (!results.length) { box.textContent = 'No results in Cebu. Try a landmark, or use “Pick on map”.'; return; }
@@ -239,9 +303,20 @@ $('gps').onclick = () => {
     () => say('Location was not allowed. No problem: type a place or pick on the map.'),
     {enableHighAccuracy: true, timeout: 15000});
 };
-$('pickStart').onclick = () => { pickMode = 'start'; say('Click the map to set your starting point.'); };
-$('pickDest').onclick = () => { pickMode = 'dest'; say('Click the map to set your destination.'); };
-map.on('click', e => setPoint(pickMode, [e.latlng.lat, e.latlng.lng], 'Pinned on map'));
+$('pickStart').onclick = () => {
+  pickMode = 'start';
+  map.getContainer().style.cursor = 'crosshair';
+  say('Click the map to set your starting point.');
+};
+$('pickDest').onclick = () => {
+  pickMode = 'dest';
+  map.getContainer().style.cursor = 'crosshair';
+  say('Click the map to set your destination.');
+};
+map.on('click', e => {
+  if (!pickMode) return;
+  setPoint(pickMode, [e.latlng.lat, e.latlng.lng], 'Pinned on map');
+});
 document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
   const routeMode = mode() === 'route';
   $('destBox').style.display = routeMode ? 'block' : 'none';
@@ -251,61 +326,104 @@ document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
 
 // ---- calculation ----
 async function find() {
-  if (!start) return say('Set your starting point first: type a place, pick on the map, or use real-time location.');
+  const seq = ++searchSeq;
+  const finish = () => {
+    if (seq !== searchSeq) return;
+    $('find').disabled = false;
+    $('find').removeAttribute('aria-busy');
+  };
+  if (!start) { finish(); return say('Set your starting point first: type a place, pick on the map, or use real-time location.'); }
   const route = mode() === 'route';
-  if (route && !dest) return say('Now set your destination.');
+  if (route && !dest) { finish(); return say('Now set your destination.'); }
   const candidates = selectedStations();
   if (!candidates.length) {
-    all = []; shown = []; selectedStationId = null; drawPins();
+    if (routeController) routeController.abort();
+    all = []; shown = []; selectedStationId = null;
+    clearRoute(); clearDirectRoute(); drawPins();
     $('selectedReport').hidden = true;
     $('selectedReport').innerHTML = '';
     $('out').innerHTML = '<div class="empty-state"><span class="empty-index">00</span><h3>No matching stations</h3><p>Change your brand filters or add stations from Admin.</p></div>';
     $('resultCount').textContent = '0';
+    finish();
     return say('No stations match your preferred brands. Select another brand or add stations in Admin.');
   }
-  say('Calculating road distances…');
-  const fuel = $('fuel').value, car = vehicles.find(v => String(v.id) === $('car').value), traffic = +$('traffic').value;
-  const timeValue = Math.max(0, Number($('timeValue').value) || 0);
-  const kmL = ($('car').value === 'custom' ? (+$('kmL').value || 12) : car.kmL) * traffic;
-  const liters = Math.max(1, +$('liters').value || 20);
-  const pts = [start.ll, ...(route ? [dest.ll] : []), ...candidates.map(s => [s.lat, s.lng])];
-  let M = null, source = 'road distance';
-  try {
-    const r = await fetch(`https://router.project-osrm.org/table/v1/driving/${pts.map(p => p[1] + ',' + p[0]).join(';')}?annotations=distance,duration`);
-    const j = await r.json(); if (j.distances) M = j;
-  } catch (e) {}
-  if (!M) source = 'estimated distance (routing server unreachable)';
-  const km = (i, j) => M && M.distances[i][j] != null ? M.distances[i][j] / 1000 : haversine(pts[i], pts[j]) * 1.3;
-  const mn = (i, j) => (M && M.durations[i][j] != null ? M.durations[i][j] / 60 : km(i, j) / 30 * 60) / traffic;
-  const off = route ? 2 : 1;
-  all = candidates.map((s, i) => {
-    const k = i + off, toS = km(0, k);
-    let extra, mins, valuedMins;
-    if (route) {
-      extra = Math.max(0, toS + km(k, 1) - km(0, 1));
-      mins = Math.max(0, mn(0, k) + mn(k, 1) - mn(0, 1));
-      valuedMins = mins;
-    } else {
-      extra = toS * 2; mins = mn(0, k); valuedMins = mins * 2;
-    }
-    const price = s[fuel], tripL = extra / kmL;
-    const travel = tripL * price, timeCost = valuedMins / 60 * timeValue;
-    return {...s, price, toS, extra, mins, tripL, travel, timeCost, buy: price * liters, total: price * liters + travel + timeCost};
-  });
-  const priority = $('priority').value;
-  all.sort((a, b) => priority === 'near' ? a.toS - b.toS || a.total - b.total :
-    priority === 'price' ? a.price - b.price || a.total - b.total : a.total - b.total);
 
-  let warn = '';
-  shown = all;
-  if (route) {
-    const max = +$('maxd').value;
-    shown = all.filter(r => r.extra <= max);
-    if (!shown.length) { shown = [...all].sort((a, b) => a.extra - b.extra).slice(0, 3).sort((a, b) => a.total - b.total); warn = `No station is within ${max} km of your route. Showing the 3 closest to it instead.`; }
+  const fuel = $('fuel').value;
+  const carId = $('car').value;
+  const car = vehicles.find(v => String(v.id) === carId);
+  if (carId !== 'custom' && !car) {
+    finish();
+    return say('Choose a vehicle. If the vehicle list is still loading, try again in a moment.');
   }
-  drawPins(); render(source, route, warn);
-  const b = L.latLngBounds(pts.slice(0, off)); map.fitBounds(b.pad(0.4));
-  showRoute(shown[0].id);
+  const rawKmL = carId === 'custom' ? numberOrNaN($('kmL').value) : numberOrNaN(car.kmL);
+  if (!Number.isFinite(rawKmL) || rawKmL <= 0) {
+    finish();
+    return say('Enter a fuel economy between 0.1 and 100 km/L.');
+  }
+  const kmL = Math.min(100, Math.max(0.1, rawKmL));
+  const liters = Math.min(200, Math.max(1, numberOrNaN($('liters').value) || 20));
+  const pts = [start.ll, ...(route ? [dest.ll] : []), ...candidates.map(s => [s.lat, s.lng])];
+  const button = $('find');
+  button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
+  say('Calculating road distances…');
+
+  try {
+    let M = null;
+    let source = 'road distance';
+    if (pts.length <= 95) {
+      try {
+        const j = await fetchJson(`https://router.project-osrm.org/table/v1/driving/${pts.map(p => p[1] + ',' + p[0]).join(';')}?annotations=distance`, {timeout: 15000});
+        if (j.distances) M = j;
+      } catch (_) { /* fall back to straight-line estimates */ }
+    } else {
+      source = 'estimated distance (too many stations for the routing table)';
+    }
+    if (seq !== searchSeq) return;
+    if (!M && source === 'road distance') source = 'estimated distance (routing server unreachable)';
+
+    const km = (i, j) => M?.distances?.[i]?.[j] != null ? M.distances[i][j] / 1000 : haversine(pts[i], pts[j]) * 1.3;
+    const off = route ? 2 : 1;
+    all = candidates.map((s, i) => {
+      const k = i + off, toS = km(0, k);
+      let extra;
+      if (route) {
+        extra = Math.max(0, toS + km(k, 1) - km(0, 1));
+      } else {
+        extra = toS * 2;
+      }
+      const price = numberOrNaN(s[fuel]);
+      const tripL = extra / kmL;
+      const travel = tripL * price;
+      const buy = price * liters;
+      return {...s, price, toS, extra, tripL, travel, buy, total: buy + travel};
+    });
+    const priority = $('priority').value;
+    all.sort((a, b) => priority === 'near' ? a.toS - b.toS || a.total - b.total :
+      priority === 'price' ? a.price - b.price || a.total - b.total : a.total - b.total);
+
+    let warn = '';
+    shown = all;
+    if (route) {
+      const max = +$('maxd').value;
+      shown = all.filter(r => r.extra <= max);
+      if (!shown.length) {
+        shown = [...all].sort((a, b) => a.extra - b.extra).slice(0, 3).sort((a, b) => a.total - b.total);
+        warn = `No station is within ${max} km of your route. Showing the 3 closest to it instead.`;
+      }
+    }
+    if (seq !== searchSeq) return;
+    drawPins();
+    render(source, route, warn);
+    map.setView(pts[0], 13);
+    if (route) ensureDirectRoute();
+    else clearDirectRoute();
+    showRoute(shown[0].id);
+  } catch (e) {
+    if (seq === searchSeq) say('Could not calculate stations: ' + e.message);
+  } finally {
+    finish();
+  }
 }
 
 function drawPins() {
@@ -314,9 +432,9 @@ function drawPins() {
     const idx = shown.findIndex(x => x.id === s.id), r = shown[idx];
     const status = stationValueStatus(s);
     const m = L.marker([s.lat, s.lng], {icon: stationIcon(s)}).addTo(map);
-    m.bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}<br>Gasoline ${s.gas.toFixed(2)} · Diesel ${s.diesel.toFixed(2)} ₱/L` +
+    m.bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}<br>Gasoline ${priceText(s.gas)} · Diesel ${priceText(s.diesel)} ₱/L` +
       `<br>Value: <b>${esc(status ? status.label : 'Not in the current comparison')}</b>` +
-      (r ? `<br>Estimated total: <b>${peso(r.total)}</b><br><a href="#" onclick="showRoute(${s.id});return false">Show route</a>` : ''));
+      (r ? `<br>Estimated total: <b>${peso(r.total)}</b>` : ''));
     m.on('click', () => { if (r && start) showRoute(s.id); });
     pins.push(m);
   });
@@ -361,11 +479,21 @@ function priceUpdated(station) {
   if (!station.updated) return '';
   const updated = new Date(station.updated);
   if (Number.isNaN(updated.getTime())) return '';
-  return ` · Updated ${updated.toLocaleDateString('en-PH', {day:'numeric', month:'short', year:'numeric'})}`;
+  return ` · Updated ${updated.toLocaleString('en-PH', {
+    timeZone: 'Asia/Manila',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  })}`;
 }
 
 function where(r, route) {
-  return route ? `+${r.extra.toFixed(1)} km detour · +${Math.round(r.mins)} min` : `${r.toS.toFixed(1)} km away · ~${Math.round(r.mins)} min`;
+  return route
+    ? `+${r.extra.toFixed(1)} km detour`
+    : `${r.toS.toFixed(1)} km away`;
 }
 function render(source, route, warn) {
   const b = shown[0];
@@ -380,7 +508,7 @@ function render(source, route, warn) {
       <div><span>Trip fuel</span><strong>${b.tripL.toFixed(2)} L · ${peso(b.travel)}</strong></div>
       <div><span>Purchase · ${$('liters').value} L</span><strong>${peso(b.buy)}</strong></div>
     </div>
-    <p class="selected-report-note${warn ? ' warning' : ''}">${esc(warn || 'Total includes fuel purchase, trip fuel and time value.')}</p>
+    <p class="selected-report-note${warn ? ' warning' : ''}">${esc(warn || 'Total includes fuel purchase and trip fuel.')}</p>
     <div id="route" class="route-details"></div>
   </section>`;
   $('selectedReport').hidden = false;
@@ -389,33 +517,415 @@ function render(source, route, warn) {
   shown.forEach((r, i) => h += `<div class="station-row${r.id === selectedStationId ? ' selected' : ''}" data-station-id="${r.id}" role="button" tabindex="0" aria-pressed="${r.id === selectedStationId}" onclick="showRoute(${r.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showRoute(${r.id})}">
     <div class="station-row-main"><div class="station-name"><span class="station-rank">${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(r.name)}</strong><span>${esc(stationBrand(r))} · ${esc(r.area)}</span></div></div>
       <div class="station-price"><strong>${peso(r.price)}</strong><span>/ L</span></div></div>
-    <div class="station-row-meta"><span>${where(r, route)}</span><span>${peso(r.buy)} purchase</span><span>${peso(r.travel)} trip fuel</span><span>${peso(r.timeCost)} time value</span></div>
+    <div class="station-row-meta"><span>${where(r, route)}</span><span>${peso(r.buy)} purchase</span><span>${peso(r.travel)} trip fuel</span></div>
     ${priceUpdated(r) ? `<div class="price-updated">${priceUpdated(r)}</div>` : ''}</div>`);
-  $('out').innerHTML = h + `</div><p class="calculation-note">Total = purchase + travel fuel + time value. ${route ? 'Costs use the route detour.' : 'Nearby travel costs assume a round trip.'} Traffic is a static estimate.</p>`;
+  $('out').innerHTML = h + `</div><p class="calculation-note">Estimated total uses fuel purchase and trip distance; traffic affects TomTom route times, not the fuel-economy estimate. ${route ? 'Costs use the route detour.' : 'Nearby travel costs assume a round trip.'} Reference prices are national averages, not outlet quotes.</p>`;
   $('resultCount').textContent = String(shown.length).padStart(2, '0');
   say(`Showing ${shown.length} station(s).`);
 }
 
-async function osrm(points) {
-  const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${points.map(p => p[1] + ',' + p[0]).join(';')}?overview=full&geometries=geojson`);
-  return (await r.json()).routes[0];
+function clearRoute() {
+  routeLayers.forEach(layer => layer.remove());
+  routeLayers = [];
+  routeTrafficLayers.forEach(layer => layer.remove());
+  routeTrafficLayers = [];
+  trafficRoutes = [];
+  routeSource = '';
+  routeNotice = '';
+  selectedRouteIndex = -1;
+  if (trafficSegmentController) trafficSegmentController.abort();
+  trafficSegmentController = null;
+}
+function clearDirectRoute() {
+  if (directRouteController) directRouteController.abort();
+  directRouteController = null;
+  directRouteLayers.forEach(layer => layer.remove());
+  directRouteLayers = [];
+  directRouteTrafficLayers.forEach(layer => layer.remove());
+  directRouteTrafficLayers = [];
+  directRoute = null;
+  directRouteSource = '';
+  directRouteError = '';
+  directRouteTrafficMessage = '';
+  directRouteKey = '';
+}
+function durationText(seconds) {
+  const minutes = Math.max(1, Math.round(seconds / 60));
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours} hr ${minutes % 60} min` : `${minutes} min`;
+}
+function trafficSamplePoints(geometry) {
+  if (!geometry || !Array.isArray(geometry.coordinates) || geometry.coordinates.length < 2) return [];
+  const coordinates = geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+  const distances = [0];
+  for (let i = 1; i < coordinates.length; i++) {
+    distances.push(distances[i - 1] + haversine(coordinates[i - 1], coordinates[i]));
+  }
+  const totalDistance = distances[distances.length - 1];
+  if (!Number.isFinite(totalDistance) || totalDistance <= 0) return [];
+  const sampleCount = Math.min(6, Math.max(2, Math.ceil(totalDistance / 5)));
+  const samples = [];
+  for (let sample = 1; sample <= sampleCount; sample++) {
+    const target = totalDistance * sample / (sampleCount + 1);
+    const segmentIndex = distances.findIndex(distance => distance >= target);
+    const previousIndex = Math.max(0, segmentIndex - 1);
+    const span = distances[segmentIndex] - distances[previousIndex];
+    const ratio = span ? (target - distances[previousIndex]) / span : 0;
+    const from = coordinates[previousIndex], to = coordinates[segmentIndex];
+    samples.push([
+      from[0] + (to[0] - from[0]) * ratio,
+      from[1] + (to[1] - from[1]) * ratio
+    ]);
+  }
+  return samples;
+}
+function trafficSpeedColor(segment) {
+  if (segment.roadClosure) return '#c43d3d';
+  const ratio = segment.freeFlowSpeed > 0 ? segment.currentSpeed / segment.freeFlowSpeed : 1;
+  if (ratio < 0.5) return '#c43d3d';
+  if (ratio < 0.8) return '#e2a12b';
+  return '#37865b';
+}
+function usableTrafficSegments(segments) {
+  const seen = new Set();
+  return segments.filter(segment => {
+    const coordinates = segment && segment.geometry && segment.geometry.coordinates;
+    if (!Array.isArray(coordinates) || coordinates.length < 2) return false;
+    const first = coordinates[0], last = coordinates[coordinates.length - 1];
+    if (!Array.isArray(first) || !Array.isArray(last)) return false;
+    const key = `${first.join(',')}:${last.join(',')}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+function drawTrafficSegments(segments, layers) {
+  segments.forEach(segment => {
+    const points = segment.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+    const outline = L.polyline(points, {
+      pane: 'routeTrafficPane',
+      color: '#fff',
+      weight: 8,
+      opacity: .95,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+    const line = L.polyline(points, {
+      pane: 'routeTrafficPane',
+      color: trafficSpeedColor(segment),
+      weight: 5,
+      opacity: 1,
+      lineCap: 'round',
+      lineJoin: 'round'
+    }).addTo(map);
+    layers.push(outline, line);
+  });
+  return segments.length;
+}
+async function loadRouteTrafficSegments(index) {
+  if (trafficSegmentController) trafficSegmentController.abort();
+  const controller = new AbortController();
+  trafficSegmentController = controller;
+  const route = trafficRoutes[index];
+  const samples = trafficSamplePoints(route.geometry);
+  const status = $('routeTrafficStatus');
+  if (!samples.length) {
+    if (status) status.textContent = 'No traffic samples are available for this route.';
+    return;
+  }
+  if (status) status.textContent = 'Loading live traffic along this route…';
+  try {
+    const result = await fetchJson('/api/traffic/segments', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({points: samples}),
+      timeout: 20000,
+      signal: controller.signal
+    });
+    if (controller.signal.aborted || selectedRouteIndex !== index) return;
+    if (!Array.isArray(result.segments) || !result.segments.length) {
+      throw new Error('No live traffic segments were returned.');
+    }
+    const segments = usableTrafficSegments(result.segments);
+    if (!segments.length) throw new Error('No usable live traffic segments were returned.');
+    const count = drawTrafficSegments(segments, routeTrafficLayers);
+    if (status) status.textContent = `Live TomTom traffic plotted on ${count} route segments.`;
+  } catch (error) {
+    if (controller.signal.aborted || selectedRouteIndex !== index) return;
+    if (status) status.textContent = `Route traffic details unavailable: ${error.message}. Live map tiles remain on.`;
+  } finally {
+    if (trafficSegmentController === controller) trafficSegmentController = null;
+  }
+}
+async function roadRouteAlternatives(points, signal) {
+  const locations = points.map(([lat, lng]) => `${lng},${lat}`).join(';');
+  const result = await fetchJson(`https://router.project-osrm.org/route/v1/driving/${locations}?overview=full&geometries=geojson&alternatives=2`, {
+    timeout: 15000,
+    signal
+  });
+  const routes = (Array.isArray(result.routes) ? result.routes : []).map(route => ({
+    geometry: route.geometry,
+    distanceMeters: route.distance,
+    travelTimeSeconds: route.duration,
+    trafficDelaySeconds: 0
+  })).filter(route =>
+    route.geometry && Array.isArray(route.geometry.coordinates) &&
+    route.geometry.coordinates.length >= 2 &&
+    Number.isFinite(route.distanceMeters) &&
+    Number.isFinite(route.travelTimeSeconds)
+  );
+  if (!routes.length) throw new Error('No road-route alternatives were returned.');
+  return routes;
+}
+function renderDirectRouteSummary() {
+  const summary = $('directRouteSummary');
+  if (summary) {
+    if (directRouteError) {
+      summary.textContent = `Direct route unavailable: ${directRouteError}`;
+    } else if (!directRoute) {
+      summary.textContent = 'Calculating direct route…';
+    } else {
+      const source = directRouteSource === 'tomtom' ? 'TomTom live ETA' : 'Road estimate';
+      summary.textContent = `${source} · ${(directRoute.distanceMeters / 1000).toFixed(1)} km · ${durationText(directRoute.travelTimeSeconds)}`;
+    }
+  }
+  const status = $('directTrafficStatus');
+  if (status && directRouteTrafficMessage) status.textContent = directRouteTrafficMessage;
+}
+function drawDirectRoute() {
+  if (!directRoute) return;
+  directRouteLayers.forEach(layer => layer.remove());
+  directRouteLayers = [];
+  const points = directRoute.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+  const outline = L.polyline(points, {
+    pane: 'directRoutePane',
+    color: '#fff',
+    weight: 5,
+    opacity: .8,
+    dashArray: '2 7'
+  }).addTo(map);
+  const line = L.polyline(points, {
+    pane: 'directRoutePane',
+    color: '#6c4a8f',
+    weight: 2,
+    opacity: .95,
+    dashArray: '2 7'
+  }).addTo(map);
+  directRouteLayers.push(outline, line);
+
+  const selectedRoute = trafficRoutes[selectedRouteIndex];
+  const coordinates = points.concat(selectedRoute
+    ? selectedRoute.geometry.coordinates.map(([lng, lat]) => [lat, lng])
+    : []);
+  map.fitBounds(L.latLngBounds(coordinates).pad(.08));
+}
+async function loadDirectRouteTrafficSegments(controller, key) {
+  const samples = trafficSamplePoints(directRoute.geometry);
+  if (!samples.length) {
+    directRouteTrafficMessage = 'No traffic samples are available for this route.';
+    renderDirectRouteSummary();
+    return;
+  }
+  directRouteTrafficMessage = 'Loading live traffic on the direct route…';
+  renderDirectRouteSummary();
+  try {
+    const result = await fetchJson('/api/traffic/segments', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({points: samples}),
+      timeout: 20000,
+      signal: controller.signal
+    });
+    if (controller.signal.aborted || directRouteKey !== key) return;
+    if (!Array.isArray(result.segments) || !result.segments.length) {
+      throw new Error('No live traffic segments were returned.');
+    }
+    const segments = usableTrafficSegments(result.segments);
+    if (!segments.length) throw new Error('No usable live traffic segments were returned.');
+    const count = drawTrafficSegments(segments, directRouteTrafficLayers);
+    directRouteTrafficMessage = `Live TomTom traffic plotted on ${count} direct-route segments.`;
+    renderDirectRouteSummary();
+  } catch (error) {
+    if (controller.signal.aborted || directRouteKey !== key) return;
+    directRouteTrafficMessage = `Direct-route traffic unavailable: ${error.message}. Live map tiles remain on.`;
+    renderDirectRouteSummary();
+  }
+}
+async function ensureDirectRoute() {
+  if (mode() !== 'route' || !start || !dest) {
+    clearDirectRoute();
+    return;
+  }
+  const key = JSON.stringify([start.ll, dest.ll]);
+  if (directRouteKey === key) {
+    renderDirectRouteSummary();
+    return;
+  }
+  clearDirectRoute();
+  directRouteKey = key;
+  const controller = new AbortController();
+  directRouteController = controller;
+  const points = [start.ll, dest.ll];
+  directRouteTrafficMessage = 'Loading live traffic on the direct route…';
+  renderDirectRouteSummary();
+  try {
+    let route = null;
+    if (!tomtomRoutingUnavailable) {
+      try {
+        const result = await fetchJson('/api/traffic/routes', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({points}),
+          timeout: 20000,
+          signal: controller.signal
+        });
+        if (!Array.isArray(result.routes) || !result.routes.length) {
+          throw new Error('TomTom returned no direct route.');
+        }
+        route = result.routes[0];
+        directRouteSource = 'tomtom';
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        tomtomRoutingUnavailable = /Routing API access/.test(error.message);
+      }
+    }
+    if (!route) {
+      const routes = await roadRouteAlternatives(points, controller.signal);
+      route = routes[0];
+      directRouteSource = 'road';
+    }
+    if (controller.signal.aborted || directRouteController !== controller || directRouteKey !== key) return;
+    directRoute = route;
+    drawDirectRoute();
+    renderDirectRouteSummary();
+    await loadDirectRouteTrafficSegments(controller, key);
+  } catch (error) {
+    if (controller.signal.aborted || directRouteKey !== key) return;
+    directRouteError = error.message;
+    directRouteTrafficMessage = 'Live traffic could not be matched to the direct route.';
+    renderDirectRouteSummary();
+  } finally {
+    if (directRouteController === controller) directRouteController = null;
+  }
+}
+function selectTrafficRoute(index, mapsUrl, fit = true) {
+  const route = trafficRoutes[index];
+  if (!route || !route.geometry || route.geometry.coordinates.length < 2) return;
+  const changed = selectedRouteIndex !== index;
+  if (changed) {
+    if (trafficSegmentController) trafficSegmentController.abort();
+    routeTrafficLayers.forEach(layer => layer.remove());
+    routeTrafficLayers = [];
+  }
+  selectedRouteIndex = index;
+  routeLayers.forEach(layer => layer.remove());
+  routeLayers = [];
+  trafficRoutes.forEach((option, optionIndex) => {
+    const points = option.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+    const selected = optionIndex === index;
+    const outline = L.polyline(points, {
+      color: '#fff',
+      weight: selected ? 7 : 5,
+      opacity: selected ? .75 : .35,
+      dashArray: '8 9'
+    }).addTo(map);
+    const line = L.polyline(points, {
+      color: selected ? '#245b9e' : '#68737d',
+      weight: selected ? 3 : 2,
+      opacity: selected ? .75 : .35,
+      dashArray: '8 9'
+    }).addTo(map);
+    routeLayers.push(outline, line);
+  });
+  if (fit) {
+    const bounds = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+    if (directRoute) {
+      bounds.push(...directRoute.geometry.coordinates.map(([lng, lat]) => [lat, lng]));
+    }
+    map.fitBounds(L.latLngBounds(bounds).pad(0.08));
+  }
+  const box = $('route');
+  if (!box) return;
+  const routeSourceLabel = routeSource === 'tomtom' ? 'TomTom live ETA' : 'Road ETA · live traffic shown on map';
+  const routeSourceNote = routeNotice ? `<small class="route-source-note">${esc(routeNotice)}</small>` : '';
+  const directRouteMarkup = mode() === 'route' && dest ? `
+    <div class="direct-route-card" aria-label="Direct route without a fuel stop">
+      <div class="direct-route-heading"><strong>Direct route · no fuel stop</strong><span><i></i>Direct</span></div>
+      <small class="route-source-note" id="directRouteSummary">Calculating direct route…</small>
+      <small class="route-source-note" id="directTrafficStatus" role="status" aria-live="polite">Loading live traffic on the direct route…</small>
+      <a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&amp;origin=${start.ll}&amp;destination=${dest.ll}&amp;travelmode=driving">Open direct route in Google Maps</a>
+    </div>` : '';
+  box.innerHTML = `<span>${routeSourceLabel} · ${(route.distanceMeters / 1000).toFixed(1)} km · ${durationText(route.travelTimeSeconds)}</span>
+    ${routeSourceNote}
+    <div class="route-options">${trafficRoutes.map((option, optionIndex) => {
+      const delay = Number.isFinite(option.trafficDelaySeconds)
+        ? Math.round(Math.max(0, option.trafficDelaySeconds) / 60)
+        : null;
+      return `<button type="button" class="route-option${optionIndex === index ? ' selected' : ''}" aria-pressed="${optionIndex === index}" onclick="selectTrafficRoute(${optionIndex}, '${mapsUrl}')">
+        <span><strong>${optionIndex === 0 ? (routeSource === 'tomtom' ? 'Fastest now' : 'Road option 1') : `Alternative ${optionIndex}`}</strong><small>${(option.distanceMeters / 1000).toFixed(1)} km · ${routeSource === 'tomtom' ? (delay === null ? 'Traffic delay unavailable' : (delay ? `${delay} min traffic delay` : 'No significant traffic delay')) : 'Live traffic overlay shown on map'}</small></span>
+        <b>${durationText(option.travelTimeSeconds)}</b>
+      </button>`;
+    }).join('')}</div>
+    ${directRouteMarkup}
+    <div class="route-traffic-legend" aria-label="Live traffic speed legend">
+      <span><i class="flow-fast"></i>Flowing</span><span><i class="flow-moderate"></i>Slower</span><span><i class="flow-slow"></i>Heavy / closed</span>
+    </div>
+    <small class="route-source-note" id="routeTrafficStatus" role="status" aria-live="polite">Loading live traffic along this route…</small>
+    <a class="btn" target="_blank" rel="noopener" href="${mapsUrl}">Open in Google Maps</a>`;
+  renderDirectRouteSummary();
+  if (changed) loadRouteTrafficSegments(index);
 }
 async function showRoute(id) {
-  const s = shown.find(x => x.id === id); if (!s || !start) return;
+  const s = shown.find(x => x.id === id);
+  if (!s || !start) return;
+  if (routeController) routeController.abort();
+  const controller = new AbortController();
+  routeController = controller;
+  const seq = ++routeSeq;
   selectStation(id);
-  layers.forEach(l => l.remove()); layers = [];
-  selectedTrafficSegments = [];
+  clearRoute();
   const route = mode() === 'route' && dest, box = $('route');
   const g = `https://www.google.com/maps/dir/?api=1&origin=${start.ll}&destination=${route ? dest.ll : [s.lat, s.lng]}${route ? '&waypoints=' + s.lat + ',' + s.lng : ''}&travelmode=driving`;
+  const points = route ? [start.ll, [s.lat, s.lng], dest.ll] : [start.ll, [s.lat, s.lng]];
+  if (tomtomRoutingUnavailable) {
+    routeNotice = 'TomTom Routing API access is unavailable. Live traffic remains on the map; route times below are road estimates.';
+  }
   try {
-    if (route) layers.push(L.geoJSON((await osrm([start.ll, dest.ll])).geometry, {style: {color: '#64707f', weight: 4, dashArray: '6 8', opacity: .8}}).addTo(map));
-    const rt = await osrm(route ? [start.ll, [s.lat, s.lng], dest.ll] : [start.ll, [s.lat, s.lng]]);
-    const line = addTrafficRoute(rt.geometry);
-    map.fitBounds(line.getBounds(), {padding: [40, 40]});
-    if (box) box.innerHTML = `<span>${route ? 'Route with stop' : 'Road route'} · ${(rt.distance / 1000).toFixed(1)} km · ~${Math.round(rt.duration / 60)} min</span>
-      <a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
+    if (!tomtomRoutingUnavailable) {
+      try {
+        const result = await fetchJson('/api/traffic/routes', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({points}),
+          timeout: 20000,
+          signal: controller.signal
+        });
+        if (seq !== routeSeq || controller.signal.aborted) return;
+        if (!Array.isArray(result.routes) || !result.routes.length) {
+          throw new Error('TomTom returned no traffic-aware route alternatives.');
+        }
+        trafficRoutes = result.routes;
+        routeSource = 'tomtom';
+      } catch (error) {
+        if (seq !== routeSeq || controller.signal.aborted) return;
+        tomtomRoutingUnavailable = /Routing API access/.test(error.message);
+        routeNotice = tomtomRoutingUnavailable
+          ? 'TomTom Routing API access is unavailable. Live traffic remains on the map; route times below are road estimates.'
+          : `TomTom live routing is unavailable: ${error.message}. Live traffic remains on the map.`;
+      }
+    }
+    if (!trafficRoutes.length) {
+      trafficRoutes = await roadRouteAlternatives(points, controller.signal);
+      routeSource = 'road';
+    }
+    if (seq !== routeSeq || controller.signal.aborted) return;
+    selectTrafficRoute(0, g);
   } catch (e) {
-    if (box) box.innerHTML = `<span>Road route unavailable.</span><a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
+    if (seq !== routeSeq || controller.signal.aborted) return;
+    if (box) box.innerHTML = `<span>Route unavailable: ${esc(e.message)}</span><br><a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
+    map.fitBounds(L.latLngBounds([start.ll, [s.lat, s.lng]]).pad(0.25));
+  } finally {
+    if (routeController === controller) routeController = null;
   }
 }
 
@@ -424,17 +934,27 @@ $('find').onclick = () => {
   find();
 };
 $('fuel').onchange = () => { fillCars(); if (all.length) find(); };
- $('car').onchange = () => { $('customBox').style.display = $('car').value === 'custom' ? 'block' : 'none'; if (all.length) find(); };
-$('traffic').onchange = () => { updateTrafficMapStatus(); if (all.length) find(); };
-['priority', 'timeValue', 'liters', 'kmL', 'maxd'].forEach(id => $(id).onchange = () => { if (all.length) find(); });
- $('brandFilters').onchange = () => { if (start) find(); };
-updateTrafficMapStatus();
+$('car').onchange = () => {
+  $('customBox').style.display = $('car').value === 'custom' ? 'block' : 'none';
+  if (all.length) find();
+};
+['priority', 'liters', 'kmL', 'maxd'].forEach(id => $(id).onchange = () => { if (all.length) find(); });
+$('brandFilters').onchange = () => { if (start) find(); };
 apiData('/api/stations').then(d => {
+  if (!Array.isArray(d)) throw new Error('Station data is not valid.');
   stations = d;
   fillBrandFilters();
   drawPins();
   if (start && (mode() === 'near' || dest)) find();
 }).catch(e => say(e.message));
-apiData('/api/vehicles').then(d => { vehicles = d; fillCars(); }).catch(e => say(e.message));
+apiData('/api/vehicles').then(d => {
+  if (!Array.isArray(d)) throw new Error('Vehicle data is not valid.');
+  vehicles = d;
+  fillCars();
+}).catch(e => {
+  vehicles = [];
+  fillCars();
+  say(e.message + ' You can still enter your own km/L.');
+});
 say('Set your starting point to begin.');
 </script></body></html>

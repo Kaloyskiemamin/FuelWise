@@ -12,7 +12,10 @@
       <img class="brand-logo" src="fuelwise-logo.png" alt="FuelWise">
       <span class="brand-copy"><small>ADMINISTRATION</small></span>
     </div>
-    <a class="admin-link" href="index.html">Back to finder <span aria-hidden="true">↗</span></a>
+    <div class="topbar-actions">
+      <a class="admin-link" href="index.html">Back to finder <span aria-hidden="true">↗</span></a>
+      <a class="admin-link" href="#" id="logout" hidden>Log out</a>
+    </div>
   </header>
 
   <main class="admin-main">
@@ -22,7 +25,7 @@
       <label for="pw">Admin password</label>
       <input id="pw" type="password" placeholder="Password" autocomplete="current-password">
       <button id="loginBtn">Log in</button>
-      <div class="note" id="loginMsg" role="status" aria-live="polite">Demo password: <code>admin123</code>. This default is for local testing only; set the ADMIN_PASSWORD environment variable before deployment.</div>
+      <div class="note" id="loginMsg" role="status" aria-live="polite">Use the password configured with <code>ADMIN_PASSWORD</code> on the server. The local demo password is not shown here.</div>
     </div>
 
     <div id="panel" style="display:none">
@@ -48,9 +51,10 @@
               <div><label for="a">Area / city</label><input id="a" placeholder="Mandaue" required maxlength="80"></div>
               <div><label for="la">Latitude</label><input id="la" type="number" min="9.4" max="11.4" step="any" placeholder="Click the map" required></div>
               <div><label for="lo">Longitude</label><input id="lo" type="number" min="123.2" max="124.2" step="any" placeholder="Click the map" required></div>
-              <div><label for="g">Gasoline ₱/L</label><input id="g" type="number" min="0.01" step="0.01" required></div>
-              <div><label for="d">Diesel ₱/L</label><input id="d" type="number" min="0.01" step="0.01" required></div>
+              <div><label for="g">Gasoline ₱/L</label><input id="g" type="number" min="1" step="0.01" required></div>
+              <div><label for="d">Diesel ₱/L</label><input id="d" type="number" min="1" step="0.01" required></div>
             </div>
+            <p class="note">Seed prices are national averages, not outlet quotes. Replace them when verified station prices are available.</p>
             <button id="add" type="button">Add station to map</button>
           </section>
 
@@ -89,15 +93,37 @@
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CEBU_BOUNDS = [[9.4, 123.2], [11.4, 124.2]];
-let token = sessionStorage.getItem('token') || '', map = null, pick = null, marks = [];
+let token = sessionStorage.getItem('token') || '', map = null, pick = null, marks = new Map(), stationData = [], vehicleData = [];
 
+function showLogin(message = '') {
+  token = '';
+  sessionStorage.removeItem('token');
+  $('loginBox').style.display = 'block';
+  $('panel').style.display = 'none';
+  $('logout').hidden = true;
+  if (message) $('loginMsg').textContent = message;
+}
+async function fetchWithTimeout(url, options = {}, timeout = 15000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeout);
+  try {
+    return await fetch(url, {...options, signal: controller.signal});
+  } finally {
+    clearTimeout(timer);
+  }
+}
 async function api(url, method = 'GET', body) {
-  const r = await fetch(url, {method, headers: {'Content-Type': 'application/json', 'x-token': token}, body: body && JSON.stringify(body)});
+  const r = await fetchWithTimeout(url, {
+    method,
+    headers: {'Content-Type': 'application/json', 'x-token': token},
+    body: body && JSON.stringify(body)
+  });
   const contentType = r.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) {
     throw new Error('The server returned a page instead of API data. Restart it with npm start from the cebu-fuel-finder project folder, then open http://localhost:3000.');
   }
   const j = await r.json();
+  if (r.status === 401 && url !== '/api/login') showLogin('Your session expired. Please log in again.');
   if (!r.ok) throw new Error(j.error || 'Error');
   return j;
 }
@@ -149,7 +175,8 @@ $('qGo').onclick = async () => {
   const q = $('q').value.trim(), box = $('qList'), button = $('qGo'); if (!q) { $('q').focus(); return; }
   button.disabled = true; button.textContent = 'Searching…'; box.textContent = 'Searching Cebu…';
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ph&viewbox=123.2,11.4,124.2,9.4&bounded=1&q=' + encodeURIComponent(q));
+    const r = await fetchWithTimeout('https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=ph&viewbox=123.2,11.4,124.2,9.4&bounded=1&q=' + encodeURIComponent(q));
+    if (!r.ok) throw new Error('Place search failed (' + r.status + ')');
     const d = await r.json();
     if (!d.length) { box.textContent = 'No results. Click the map instead.'; return; }
     const results = d.filter(x => inCebu(+x.lat, +x.lon));
@@ -163,27 +190,29 @@ $('q').onkeydown = e => { if (e.key === 'Enter') $('qGo').click(); };
 
 async function load() {
   const d = await api('/api/stations');
+  stationData = d;
   $('rows').innerHTML = d.length ? d.map(s => `<tr>
-    <td><input id="name${s.id}" value="${esc(s.name)}"></td>
-    <td><input id="brand${s.id}" value="${esc(s.brand || s.name.split(/[–-]/)[0].trim())}"></td>
-    <td><input id="area${s.id}" value="${esc(s.area)}"></td>
-    <td><input id="lat${s.id}" type="number" step="0.00001" value="${s.lat}"></td>
-    <td><input id="lng${s.id}" type="number" step="0.00001" value="${s.lng}"></td>
-    <td><input id="g${s.id}" type="number" step="0.01" value="${s.gas}"></td>
-    <td><input id="d${s.id}" type="number" step="0.01" value="${s.diesel}"></td>
-    <td><button onclick="save(${s.id})">Save</button> <button class="alt" onclick="locate(${s.lat},${s.lng})">Map</button> <button class="red" onclick="del(${s.id})">Delete</button></td></tr>`).join('') :
+    <td><input id="name${s.id}" value="${esc(s.name)}" maxlength="80" aria-label="Station name"></td>
+    <td><input id="brand${s.id}" value="${esc(s.brand || String(s.name || '').split(/[–-]/)[0].trim())}" maxlength="60" aria-label="Station brand"></td>
+    <td><input id="area${s.id}" value="${esc(s.area)}" maxlength="80" aria-label="Area or city"></td>
+    <td><input id="lat${s.id}" type="number" min="9.4" max="11.4" step="0.00001" value="${esc(s.lat)}" aria-label="Latitude"></td>
+    <td><input id="lng${s.id}" type="number" min="123.2" max="124.2" step="0.00001" value="${esc(s.lng)}" aria-label="Longitude"></td>
+    <td><input id="g${s.id}" type="number" min="1" max="500" step="0.01" value="${esc(s.gas)}" aria-label="Gasoline price per liter"></td>
+    <td><input id="d${s.id}" type="number" min="1" max="500" step="0.01" value="${esc(s.diesel)}" aria-label="Diesel price per liter"></td>
+    <td><button onclick="save(${s.id})" aria-label="Save station">Save</button> <button class="alt" onclick="locate(${s.lat},${s.lng})" aria-label="Show station on map">Map</button> <button class="red" onclick="del(${s.id})" aria-label="Delete station">Delete</button></td></tr>`).join('') :
     '<tr><td colspan="8">No stations yet. Add one using the form above.</td></tr>';
   marks.forEach(m => m.remove());
-  marks = d.map(s => L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}`));
+  marks = new Map(d.map(s => [s.id, L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}`)]));
 }
 async function loadVehicles() {
   const d = await api('/api/vehicles');
+  vehicleData = d;
   $('vehicleRows').innerHTML = d.length ? d.map(v => `<tr>
-    <td><input id="vehicleName${v.id}" value="${esc(v.name)}"></td>
-    <td><input id="vehicleCategory${v.id}" value="${esc(v.category)}"></td>
-    <td><select id="vehicleFuel${v.id}"><option value="gas" ${v.fuel === 'gas' ? 'selected' : ''}>Gasoline</option><option value="diesel" ${v.fuel === 'diesel' ? 'selected' : ''}>Diesel</option></select></td>
-    <td><input id="vehicleKmL${v.id}" type="number" min="0.1" max="100" step="0.1" value="${v.kmL}"></td>
-    <td><button onclick="saveVehicle(${v.id})">Save</button> <button class="red" onclick="deleteVehicle(${v.id})">Delete</button></td>
+    <td><input id="vehicleName${v.id}" value="${esc(v.name)}" maxlength="80" aria-label="Vehicle name"></td>
+    <td><input id="vehicleCategory${v.id}" value="${esc(v.category)}" maxlength="80" aria-label="Vehicle category"></td>
+    <td><select id="vehicleFuel${v.id}" aria-label="Vehicle fuel type"><option value="gas" ${v.fuel === 'gas' ? 'selected' : ''}>Gasoline</option><option value="diesel" ${v.fuel === 'diesel' ? 'selected' : ''}>Diesel</option></select></td>
+    <td><input id="vehicleKmL${v.id}" type="number" min="0.1" max="100" step="0.1" value="${esc(v.kmL)}" aria-label="Fuel economy in kilometers per liter"></td>
+    <td><button onclick="saveVehicle(${v.id})" aria-label="Save vehicle">Save</button> <button class="red" onclick="deleteVehicle(${v.id})" aria-label="Delete vehicle">Delete</button></td>
     </tr>`).join('') : '<tr><td colspan="5">No vehicle types yet. Add one above.</td></tr>';
 }
 const locate = (la, lo) => { map.setView([la, lo], 16); window.scrollTo({top: 0, behavior: 'smooth'}); };

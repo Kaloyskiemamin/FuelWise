@@ -44,9 +44,12 @@ Station marker colors compare estimated total costs with the lowest result shown
 green is within 5%, amber is 5–15% above it, and red is over 15% above it.
 Vehicle choices and their fuel economy live in data/vehicles.json; both are
 editable from the admin page.
-The map and station coordinates are restricted to the Cebu area. Users can
-prioritize nearest stations, the lowest pump price, or best estimated total cost,
-and filter results by station brand.
+The map and station coordinates are restricted to the Cebu area. Nearby search
+defaults to the closest station; along-route search defaults to the smallest
+route detour. Users can instead sort by estimated total fuel cost or pump price,
+filter results by station brand, and open directions to a selected stop in
+Google Maps. Price and cost estimates are clearly identified as references
+because the included prices are national averages, not live station quotes.
 
 ## Files
 - server.js          Express back end + admin login + price editing API

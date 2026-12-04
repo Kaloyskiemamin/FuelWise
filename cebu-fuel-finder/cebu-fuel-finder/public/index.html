@@ -12,93 +12,94 @@
       <img class="brand-logo" src="fuelwise-logo.png" alt="FuelWise">
       <span class="brand-copy"><small>CEBU · FUEL & ROUTE PLANNER</small></span>
     </div>
-    <section class="planner" aria-label="Trip planner">
-      <div class="trip-row">
-        <div class="mode-block">
-          <span class="eyebrow">PLAN YOUR TRIP</span>
-          <div class="seg" role="group" aria-label="Search mode">
-            <label><input type="radio" name="mode" value="near" checked><span>Nearby</span></label>
-            <label><input type="radio" name="mode" value="route"><span>Along route</span></label>
-          </div>
-        </div>
-
-        <div class="locations">
-          <div class="location-field">
-            <label for="startQ">STARTING POINT</label>
-            <div class="inl location-search"><input id="startQ" placeholder="Type a place, e.g. Ayala Center Cebu"><button id="startGo">Search</button></div>
-            <div class="sugg" id="startList"></div>
-            <details class="location-tools" id="startTools">
-              <summary>Use my location or pick on map</summary>
-              <div class="location-actions">
-                <button class="alt" id="gps">Use my location</button>
-                <button class="alt" id="pickStart">Pick on map</button>
-                <span class="privacy-note">Location is only read if requested; it is not saved.</span>
-              </div>
-            </details>
-            <div class="field-feedback" id="startLabel"></div>
-          </div>
-
-          <div class="location-field" id="destBox" style="display:none">
-            <label for="destQ">DESTINATION</label>
-            <div class="inl location-search"><input id="destQ" placeholder="Type where you’re going, e.g. Danao City"><button id="destGo">Search</button></div>
-            <div class="sugg" id="destList"></div>
-            <details class="location-tools" id="destTools">
-              <summary>Pick destination on map</summary>
-              <div class="location-actions"><button class="alt" id="pickDest">Choose on map</button><span class="field-feedback" id="destLabel"></span></div>
-            </details>
-          </div>
-        </div>
-      </div>
-
-      <div class="filter-row">
-        <details class="trip-options">
-          <summary><strong>Trip settings</strong><span>Fuel, vehicle, traffic and filters</span></summary>
-          <div class="trip-options-panel">
-            <div class="grid filter-grid">
-              <div><label for="fuel">Fuel type</label><select id="fuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
-              <div><label for="car">Vehicle</label><select id="car"></select></div>
-              <div id="customBox" style="display:none"><label for="kmL">Your vehicle’s km/L</label><input id="kmL" type="number" value="12" min="1" max="100" step="0.1"></div>
-              <div><label for="priority">Station priority</label><select id="priority"><option value="value">Best overall fuel cost</option><option value="near">Nearest station</option><option value="price">Lowest pump price (ignores travel cost)</option></select></div>
-              <div><label for="liters">Planned purchase</label><input id="liters" type="number" value="20" min="1" max="200" step="1"></div>
-              <div id="maxdBox" style="display:none"><label for="maxd">Maximum route detour</label><select id="maxd"><option value="2">2 km extra</option><option value="5" selected>5 km extra</option><option value="10">10 km extra</option><option value="999">Any distance</option></select></div>
-            </div>
-            <details class="brand-filter">
-              <summary>Station brands</summary>
-              <div class="brand-filters" id="brandFilters"></div>
-            </details>
-          </div>
-        </details>
-        <button class="find-button" id="find">Compare stations <span aria-hidden="true">→</span></button>
-        <div class="status-line" id="status" role="status" aria-live="polite"></div>
-      </div>
-    </section>
-    <section class="selected-report" id="selectedReport" aria-label="Recommended station summary" hidden></section>
     <div class="topbar-actions">
       <span class="region-label"><span class="region-dot"></span> CEBU, PH</span>
       <a class="admin-link" href="admin.html">Admin <span aria-hidden="true">↗</span></a>
     </div>
   </header>
   <main class="finder-layout">
-    <aside class="results-column" aria-label="Station results">
-      <div class="results-heading"><div><span class="eyebrow">YOUR OPTIONS</span><h2>Station results</h2></div><span class="result-count" id="resultCount">—</span></div>
-      <div id="out"><div class="empty-state"><span class="empty-index">01</span><h3>Plan a fuel stop</h3><p>Choose a starting point, then find stations by estimated total trip cost.</p></div></div>
+    <aside class="results-column" aria-label="Find and compare fuel stations">
+      <section class="planner" aria-label="Trip planner">
+        <div class="trip-row">
+          <div class="mode-block">
+            <span class="eyebrow">FIND A FUEL STOP</span>
+            <div class="seg" role="group" aria-label="Search mode">
+              <label><input type="radio" name="mode" value="near" checked><span>Near me</span></label>
+              <label><input type="radio" name="mode" value="route"><span>On my route</span></label>
+            </div>
+          </div>
+
+          <div class="locations">
+            <div class="location-field">
+              <label for="startQ">STARTING POINT</label>
+              <div class="inl location-search"><input id="startQ" placeholder="Search a place in Cebu"><button id="startGo">Search</button></div>
+              <div class="sugg" id="startList"></div>
+              <details class="location-tools" id="startTools">
+                <summary>Use my location or pick on map</summary>
+                <div class="location-actions">
+                  <button class="alt" id="gps">Use my location</button>
+                  <button class="alt" id="pickStart">Pick on map</button>
+                  <span class="privacy-note">Your location is only used when requested.</span>
+                </div>
+              </details>
+              <div class="field-feedback" id="startLabel"></div>
+            </div>
+
+            <div class="location-field" id="destBox" style="display:none">
+              <label for="destQ">DESTINATION</label>
+              <div class="inl location-search"><input id="destQ" placeholder="Search where you’re going"><button id="destGo">Search</button></div>
+              <div class="sugg" id="destList"></div>
+              <details class="location-tools" id="destTools">
+                <summary>Pick destination on map</summary>
+                <div class="location-actions"><button class="alt" id="pickDest">Choose on map</button><span class="field-feedback" id="destLabel"></span></div>
+              </details>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-row">
+          <details class="trip-options">
+            <summary><strong>More options</strong><span>Fuel, vehicle and filters</span></summary>
+            <div class="trip-options-panel">
+              <div class="grid filter-grid">
+                <div><label for="fuel">Fuel type</label><select id="fuel"><option value="gas">Gasoline</option><option value="diesel">Diesel</option></select></div>
+                <div><label for="car">Vehicle</label><select id="car"></select></div>
+                <div id="customBox" style="display:none"><label for="kmL">Your vehicle’s km/L</label><input id="kmL" type="number" value="12" min="1" max="100" step="0.1"></div>
+                <div><label for="priority">Sort stations by</label><select id="priority"><option value="near">Nearest station</option><option value="value">Lowest estimated trip cost</option><option value="price">Lowest pump price (ignores travel cost)</option></select></div>
+                <div><label for="liters">Fuel to buy (liters)</label><input id="liters" type="number" value="20" min="1" max="200" step="1"></div>
+                <div id="maxdBox" style="display:none"><label for="maxd">Maximum route detour</label><select id="maxd"><option value="2">2 km extra</option><option value="5" selected>5 km extra</option><option value="10">10 km extra</option><option value="999">Any distance</option></select></div>
+              </div>
+              <details class="brand-filter">
+                <summary>Station brands</summary>
+                <div class="brand-filters" id="brandFilters"></div>
+              </details>
+            </div>
+          </details>
+          <button class="find-button" id="find">Find nearby stations <span aria-hidden="true">→</span></button>
+          <div class="status-line" id="status" role="status" aria-live="polite">Search a starting point to find nearby fuel stations.</div>
+        </div>
+      </section>
+      <section class="selected-report" id="selectedReport" aria-label="Recommended station summary" hidden></section>
     </aside>
+    <section class="station-results-column" aria-label="Station results">
+      <div class="results-heading"><div><span class="eyebrow">YOUR OPTIONS</span><h2>Station results</h2></div><span class="result-count" id="resultCount">—</span></div>
+      <div id="out"><div class="empty-state"><span class="empty-index">01</span><h3>Find a convenient stop</h3><p>Search your starting point or use your location. We’ll compare nearby stations and show how to get there.</p></div></div>
+    </section>
     <section class="map-column" aria-label="Cebu fuel station map">
       <div class="map-overline">
-        <span>CEBU ISLAND</span>
+        <span>FUEL STATIONS IN CEBU</span>
         <div class="map-overline-actions">
-          <span>Reference prices · PH national average · 23 Nov 2026</span>
+          <span>Fuel prices are national reference averages, not live station quotes.</span>
         </div>
       </div>
       <div id="map" role="application" aria-label="Interactive map of Cebu fuel stations"></div>
       <div id="trafficTileError" class="traffic-tile-error" role="status" aria-live="polite" hidden>
-        Live traffic unavailable. Check TomTom Traffic Flow API access.
+        Live traffic couldn't load. Station search and directions are still available.
       </div>
       <div class="map-legend">
-        <span><i class="legend-dot value-good"></i> Good value · within 5%</span>
-        <span><i class="legend-dot value-compare"></i> Compare · 5–15% above</span>
-        <span><i class="legend-dot value-high"></i> Higher total · over 15%</span>
-        <span class="legend-note">Compared with the lowest estimated total shown.</span>
+        <span><i class="legend-dot recommended-dot"></i> Recommended</span>
+        <span><i class="legend-dot"></i> Other stations</span>
+        <span class="legend-note">Dashed line = route · green, amber and red = traffic.</span>
       </div>
     </section>
   </main>
@@ -155,7 +156,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attri
 const trafficPane = map.createPane('trafficPane');
 trafficPane.style.zIndex = '450';
 const directRoutePane = map.createPane('directRoutePane');
-directRoutePane.style.zIndex = '460';
+directRoutePane.style.zIndex = '430';
 const routeTrafficPane = map.createPane('routeTrafficPane');
 routeTrafficPane.style.zIndex = '480';
 
@@ -205,7 +206,7 @@ trafficToggle.onAdd = function () {
   trafficCheckbox = checkbox;
   checkbox.type = 'checkbox';
   checkbox.checked = true;
-  checkbox.setAttribute('aria-label', 'Show live TomTom traffic');
+  checkbox.setAttribute('aria-label', 'Show live traffic');
 
   label.appendChild(document.createTextNode('Live traffic'));
 
@@ -324,6 +325,9 @@ document.querySelectorAll('input[name=mode]').forEach(r => r.onchange = () => {
   const routeMode = mode() === 'route';
   $('destBox').style.display = routeMode ? 'block' : 'none';
   $('maxdBox').style.display = routeMode ? 'block' : 'none';
+  $('find').innerHTML = routeMode
+    ? 'Find stops on my route <span aria-hidden="true">→</span>'
+    : 'Find nearby stations <span aria-hidden="true">→</span>';
   if (start && (mode() === 'near' || dest)) find();
 });
 
@@ -373,17 +377,17 @@ async function find() {
 
   try {
     let M = null;
-    let source = 'road distance';
+    let source = 'Road distance estimate';
     if (pts.length <= 95) {
       try {
         const j = await fetchJson(`https://router.project-osrm.org/table/v1/driving/${pts.map(p => p[1] + ',' + p[0]).join(';')}?annotations=distance`, {timeout: 15000});
         if (j.distances) M = j;
       } catch (_) { /* fall back to straight-line estimates */ }
     } else {
-      source = 'estimated distance (too many stations for the routing table)';
+      source = 'Estimated road distance';
     }
     if (seq !== searchSeq) return;
-    if (!M && source === 'road distance') source = 'estimated distance (routing server unreachable)';
+    if (!M) source = 'Estimated road distance';
 
     const km = (i, j) => M?.distances?.[i]?.[j] != null ? M.distances[i][j] / 1000 : haversine(pts[i], pts[j]) * 1.3;
     const off = route ? 2 : 1;
@@ -402,7 +406,8 @@ async function find() {
       return {...s, price, toS, extra, tripL, travel, buy, total: buy + travel};
     });
     const priority = $('priority').value;
-    all.sort((a, b) => priority === 'near' ? a.toS - b.toS || a.total - b.total :
+    all.sort((a, b) => priority === 'near'
+      ? (route ? a.extra - b.extra : a.toS - b.toS) || a.total - b.total :
       priority === 'price' ? a.price - b.price || a.total - b.total : a.total - b.total);
 
     let warn = '';
@@ -455,7 +460,7 @@ function stationIcon(station) {
   const isRecommended = shown.length > 0 && shown[0].id === station.id;
   const isSelected = selectedStationId === station.id;
   const status = stationValueStatus(station);
-  if (map.getZoom() < 13 && !isRecommended && !isSelected) return pin('', `sm ${status ? status.className : ''}`);
+  if (map.getZoom() < 15 && !isRecommended && !isSelected) return pin('', `sm ${status ? status.className : ''}`);
   const classes = ['price-marker'];
   if (status) classes.push(status.className);
   if (isRecommended) classes.push('recommended');
@@ -479,6 +484,7 @@ function selectStation(id) {
     link.hidden = Number(link.dataset.stationId) !== id;
   });
   pins.forEach((marker, index) => marker.setIcon(stationIcon(stations[index])));
+  if (shown.length) renderRecommendation(mode() === 'route');
 }
 
 function priceUpdated(station) {
@@ -501,23 +507,29 @@ function where(r, route) {
     ? `+${r.extra.toFixed(1)} km detour`
     : `${r.toS.toFixed(1)} km away`;
 }
-function render(source, route, warn) {
-  const b = shown[0];
-  const reason = $('priority').value === 'near' ? 'Nearest by road distance' :
+function renderRecommendation(route, warn = '') {
+  const b = shown.find(candidate => candidate.id === selectedStationId) || shown[0];
+  const isRecommended = b.id === shown[0].id;
+  const reason = $('priority').value === 'near' ? (route ? 'Closest to your route' : 'Nearest to your start') :
     $('priority').value === 'price' ? 'Lowest pump price' : 'Lowest estimated total cost';
   $('selectedReport').innerHTML = `<section class="recommendation">
-    <div class="recommendation-kicker"><span>RECOMMENDED</span><span class="recommendation-reason">${esc(reason)}</span></div>
+    <div class="recommendation-kicker"><span>${isRecommended ? 'RECOMMENDED' : 'YOUR SELECTION'}</span><span class="recommendation-reason">${esc(isRecommended ? reason : 'Selected from your results')}</span></div>
     <div class="recommendation-title"><div><h3>${esc(b.name)}</h3><span class="station-area">${esc(stationBrand(b))} · ${esc(b.area)}</span></div>
-      <div class="estimated-total"><strong>${peso(b.total)}</strong><span>estimated total</span></div></div>
+      <div class="estimated-total"><strong>${peso(b.total)}</strong><span>estimated fuel spend</span></div></div>
     <div class="recommendation-metrics">
       <div><span>${route ? 'Route detour' : 'Road distance'}</span><strong>${route ? `+${b.extra.toFixed(1)} km` : `${b.toS.toFixed(1)} km`}</strong></div>
       <div><span>Trip fuel</span><strong>${b.tripL.toFixed(2)} L · ${peso(b.travel)}</strong></div>
       <div><span>Purchase · ${$('liters').value} L</span><strong>${peso(b.buy)}</strong></div>
     </div>
-    <p class="selected-report-note${warn ? ' warning' : ''}">${esc(warn || 'Total includes fuel purchase and trip fuel.')}</p>
+    <p class="selected-report-note${warn ? ' warning' : ''}">${esc(warn || (route
+      ? 'Costs use reference prices and added route distance. Confirm the pump price before you go.'
+      : 'Trip fuel assumes a return to your start. Prices are references, not live quotes—confirm before you go.'))}</p>
     <div id="route" class="route-details"></div>
   </section>`;
   $('selectedReport').hidden = false;
+}
+function render(source, route, warn) {
+  renderRecommendation(route, warn);
   let h = `<div class="list-heading"><div><span class="eyebrow">${route ? 'ALONG YOUR ROUTE' : 'NEAR YOUR START'}</span><h3>Compare stations</h3></div><span class="data-source">${esc(source)}</span></div>
     <div class="station-list">`;
   shown.forEach((r, i) => h += `<div class="station-row${r.id === selectedStationId ? ' selected' : ''}" data-station-id="${r.id}" role="button" tabindex="0" aria-pressed="${r.id === selectedStationId}" onclick="showRoute(${r.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showRoute(${r.id})}">
@@ -526,7 +538,7 @@ function render(source, route, warn) {
     <div class="station-row-meta"><span>${where(r, route)}</span><span>${peso(r.buy)} purchase</span><span>${peso(r.travel)} trip fuel</span></div>
     ${priceUpdated(r) ? `<div class="price-updated">${priceUpdated(r)}</div>` : ''}</div>
     <a class="station-map-link" data-station-id="${r.id}" target="_blank" rel="noopener" href="${stationMapsUrl(r)}"${r.id === selectedStationId ? '' : ' hidden'}>Open station location in Google Maps ↗</a>`);
-  $('out').innerHTML = h + `</div><p class="calculation-note">Estimated total uses fuel purchase and trip distance; traffic affects TomTom route times, not the fuel-economy estimate. ${route ? 'Costs use the route detour.' : 'Nearby travel costs assume a round trip.'} Reference prices are national averages, not outlet quotes.</p>`;
+  $('out').innerHTML = h + `</div><p class="calculation-note">Estimates use Philippine national average prices, not live station quotes. ${route ? 'Trip fuel estimates use the added route distance.' : 'Trip fuel estimates assume a return trip.'} Check the station price before refueling.</p>`;
   $('resultCount').textContent = String(shown.length).padStart(2, '0');
   say(`Showing ${shown.length} station(s).`);
 }
@@ -656,10 +668,10 @@ async function loadRouteTrafficSegments(index) {
     const segments = usableTrafficSegments(result.segments);
     if (!segments.length) throw new Error('No usable live traffic segments were returned.');
     const count = drawTrafficSegments(segments, routeTrafficLayers);
-    if (status) status.textContent = `Live TomTom traffic plotted on ${count} route segments.`;
+    if (status) status.textContent = `Live traffic shown on ${count} road sections.`;
   } catch (error) {
     if (controller.signal.aborted || selectedRouteIndex !== index) return;
-    if (status) status.textContent = `Route traffic details unavailable: ${error.message}. Live map tiles remain on.`;
+    if (status) status.textContent = 'Detailed traffic for this route is unavailable. The map traffic layer is still available.';
   } finally {
     if (trafficSegmentController === controller) trafficSegmentController = null;
   }
@@ -688,11 +700,11 @@ function renderDirectRouteSummary() {
   const summary = $('directRouteSummary');
   if (summary) {
     if (directRouteError) {
-      summary.textContent = `Direct route unavailable: ${directRouteError}`;
+      summary.textContent = 'Direct route estimate unavailable. You can still open directions in Google Maps.';
     } else if (!directRoute) {
       summary.textContent = 'Calculating direct route…';
     } else {
-      const source = directRouteSource === 'tomtom' ? 'TomTom live ETA' : 'Road estimate';
+      const source = directRouteSource === 'tomtom' ? 'Live traffic ETA' : 'Road estimate';
       summary.textContent = `${source} · ${(directRoute.distanceMeters / 1000).toFixed(1)} km · ${durationText(directRoute.travelTimeSeconds)}`;
     }
   }
@@ -750,11 +762,11 @@ async function loadDirectRouteTrafficSegments(controller, key) {
     const segments = usableTrafficSegments(result.segments);
     if (!segments.length) throw new Error('No usable live traffic segments were returned.');
     const count = drawTrafficSegments(segments, directRouteTrafficLayers);
-    directRouteTrafficMessage = `Live TomTom traffic plotted on ${count} direct-route segments.`;
+    directRouteTrafficMessage = `Live traffic shown on ${count} sections of the direct route.`;
     renderDirectRouteSummary();
   } catch (error) {
     if (controller.signal.aborted || directRouteKey !== key) return;
-    directRouteTrafficMessage = `Direct-route traffic unavailable: ${error.message}. Live map tiles remain on.`;
+    directRouteTrafficMessage = 'Detailed traffic for the direct route is unavailable. The map traffic layer is still available.';
     renderDirectRouteSummary();
   }
 }
@@ -808,7 +820,8 @@ async function ensureDirectRoute() {
     await loadDirectRouteTrafficSegments(controller, key);
   } catch (error) {
     if (controller.signal.aborted || directRouteKey !== key) return;
-    directRouteError = error.message;
+    directRouteError = 'Direct route estimate unavailable.';
+    directRouteKey = '';
     directRouteTrafficMessage = 'Live traffic could not be matched to the direct route.';
     renderDirectRouteSummary();
   } finally {
@@ -853,8 +866,9 @@ function selectTrafficRoute(index, mapsUrl, fit = true) {
   }
   const box = $('route');
   if (!box) return;
-  const routeSourceLabel = routeSource === 'tomtom' ? 'TomTom live ETA' : 'Road ETA · live traffic shown on map';
+  const routeSourceLabel = routeSource === 'tomtom' ? 'Live traffic ETA' : 'Road time estimate';
   const routeSourceNote = routeNotice ? `<small class="route-source-note">${esc(routeNotice)}</small>` : '';
+  const directionsLabel = mode() === 'route' ? 'Directions via this station' : 'Directions to this station';
   const directRouteMarkup = mode() === 'route' && dest ? `
     <div class="direct-route-card" aria-label="Direct route without a fuel stop">
       <div class="direct-route-heading"><strong>Direct route · no fuel stop</strong><span><i></i>Direct</span></div>
@@ -869,7 +883,7 @@ function selectTrafficRoute(index, mapsUrl, fit = true) {
         ? Math.round(Math.max(0, option.trafficDelaySeconds) / 60)
         : null;
       return `<button type="button" class="route-option${optionIndex === index ? ' selected' : ''}" aria-pressed="${optionIndex === index}" onclick="selectTrafficRoute(${optionIndex}, '${mapsUrl}')">
-        <span><strong>${optionIndex === 0 ? (routeSource === 'tomtom' ? 'Fastest now' : 'Road option 1') : `Alternative ${optionIndex}`}</strong><small>${(option.distanceMeters / 1000).toFixed(1)} km · ${routeSource === 'tomtom' ? (delay === null ? 'Traffic delay unavailable' : (delay ? `${delay} min traffic delay` : 'No significant traffic delay')) : 'Live traffic overlay shown on map'}</small></span>
+        <span><strong>${optionIndex === 0 ? (routeSource === 'tomtom' ? 'Fastest now' : 'Road option 1') : `Alternative ${optionIndex}`}</strong><small>${(option.distanceMeters / 1000).toFixed(1)} km · ${routeSource === 'tomtom' ? (delay === null ? 'Traffic delay unavailable' : (delay ? `${delay} min traffic delay` : 'No significant traffic delay')) : 'Standard road-time estimate'}</small></span>
         <b>${durationText(option.travelTimeSeconds)}</b>
       </button>`;
     }).join('')}</div>
@@ -878,7 +892,7 @@ function selectTrafficRoute(index, mapsUrl, fit = true) {
       <span><i class="flow-fast"></i>Flowing</span><span><i class="flow-moderate"></i>Slower</span><span><i class="flow-slow"></i>Heavy / closed</span>
     </div>
     <small class="route-source-note" id="routeTrafficStatus" role="status" aria-live="polite">Loading live traffic along this route…</small>
-    <a class="btn" target="_blank" rel="noopener" href="${mapsUrl}">Open in Google Maps</a>`;
+    <a class="btn" target="_blank" rel="noopener" href="${mapsUrl}">${directionsLabel} in Google Maps</a>`;
   renderDirectRouteSummary();
   if (changed) loadRouteTrafficSegments(index);
 }
@@ -895,7 +909,7 @@ async function showRoute(id) {
   const g = `https://www.google.com/maps/dir/?api=1&origin=${start.ll}&destination=${route ? dest.ll : [s.lat, s.lng]}${route ? '&waypoints=' + s.lat + ',' + s.lng : ''}&travelmode=driving`;
   const points = route ? [start.ll, [s.lat, s.lng], dest.ll] : [start.ll, [s.lat, s.lng]];
   if (tomtomRoutingUnavailable) {
-    routeNotice = 'TomTom Routing API access is unavailable. Live traffic remains on the map; route times below are road estimates.';
+    routeNotice = 'Live traffic-aware timing is unavailable. This is a standard road-time estimate; live traffic remains on the map.';
   }
   try {
     if (!tomtomRoutingUnavailable) {
@@ -916,9 +930,7 @@ async function showRoute(id) {
       } catch (error) {
         if (seq !== routeSeq || controller.signal.aborted) return;
         tomtomRoutingUnavailable = /Routing API access/.test(error.message);
-        routeNotice = tomtomRoutingUnavailable
-          ? 'TomTom Routing API access is unavailable. Live traffic remains on the map; route times below are road estimates.'
-          : `TomTom live routing is unavailable: ${error.message}. Live traffic remains on the map.`;
+        routeNotice = 'Live traffic-aware timing is unavailable. This is a standard road-time estimate; live traffic remains on the map.';
       }
     }
     if (!trafficRoutes.length) {
@@ -929,7 +941,7 @@ async function showRoute(id) {
     selectTrafficRoute(0, g);
   } catch (e) {
     if (seq !== routeSeq || controller.signal.aborted) return;
-    if (box) box.innerHTML = `<span>Route unavailable: ${esc(e.message)}</span><br><a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
+    if (box) box.innerHTML = `<span>Route estimate unavailable. Open directions in Google Maps instead.</span><br><a class="btn" target="_blank" rel="noopener" href="${g}">Open in Google Maps</a>`;
     map.fitBounds(L.latLngBounds([start.ll, [s.lat, s.lng]]).pad(0.25));
   } finally {
     if (routeController === controller) routeController = null;
@@ -963,5 +975,5 @@ apiData('/api/vehicles').then(d => {
   fillCars();
   say(e.message + ' You can still enter your own km/L.');
 });
-say('Set your starting point to begin.');
+say('Search your starting point or use your location.');
 </script></body></html>

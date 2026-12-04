@@ -250,6 +250,9 @@ function fillCars() {
 function stationBrand(station) {
   return (station.brand || String(station.name || '').split(/[–-]/)[0]).trim();
 }
+function stationMapsUrl(station) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${station.lat},${station.lng}`)}`;
+}
 function fillBrandFilters() {
   const brands = [...new Set(stations.map(stationBrand).filter(Boolean))].sort((a, b) => a.localeCompare(b));
   $('brandFilters').innerHTML = brands.length
@@ -472,6 +475,9 @@ function selectStation(id) {
     row.classList.toggle('selected', selected);
     row.setAttribute('aria-pressed', String(selected));
   });
+  document.querySelectorAll('.station-map-link').forEach(link => {
+    link.hidden = Number(link.dataset.stationId) !== id;
+  });
   pins.forEach((marker, index) => marker.setIcon(stationIcon(stations[index])));
 }
 
@@ -518,7 +524,8 @@ function render(source, route, warn) {
     <div class="station-row-main"><div class="station-name"><span class="station-rank">${String(i + 1).padStart(2, '0')}</span><div><strong>${esc(r.name)}</strong><span>${esc(stationBrand(r))} · ${esc(r.area)}</span></div></div>
       <div class="station-price"><strong>${peso(r.price)}</strong><span>/ L</span></div></div>
     <div class="station-row-meta"><span>${where(r, route)}</span><span>${peso(r.buy)} purchase</span><span>${peso(r.travel)} trip fuel</span></div>
-    ${priceUpdated(r) ? `<div class="price-updated">${priceUpdated(r)}</div>` : ''}</div>`);
+    ${priceUpdated(r) ? `<div class="price-updated">${priceUpdated(r)}</div>` : ''}</div>
+    <a class="station-map-link" data-station-id="${r.id}" target="_blank" rel="noopener" href="${stationMapsUrl(r)}"${r.id === selectedStationId ? '' : ' hidden'}>Open station location in Google Maps ↗</a>`);
   $('out').innerHTML = h + `</div><p class="calculation-note">Estimated total uses fuel purchase and trip distance; traffic affects TomTom route times, not the fuel-economy estimate. ${route ? 'Costs use the route detour.' : 'Nearby travel costs assume a round trip.'} Reference prices are national averages, not outlet quotes.</p>`;
   $('resultCount').textContent = String(shown.length).padStart(2, '0');
   say(`Showing ${shown.length} station(s).`);

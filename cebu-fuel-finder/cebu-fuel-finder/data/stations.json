@@ -1,46 +1,762 @@
 [
-{"id":1,"name":"Petron – Colon","area":"Cebu City","lat":10.2960,"lng":123.8990,"gas":63.50,"diesel":86.80},
-{"id":2,"name":"Shell – Escario","area":"Cebu City","lat":10.3155,"lng":123.8975,"gas":63.50,"diesel":86.80},
-{"id":3,"name":"Caltex – IT Park","area":"Cebu City","lat":10.3290,"lng":123.9070,"gas":63.50,"diesel":86.80},
-{"id":4,"name":"Seaoil – South Road","area":"Cebu City","lat":10.2740,"lng":123.8760,"gas":63.50,"diesel":86.80},
-{"id":5,"name":"Phoenix – Mandaue","area":"Mandaue","lat":10.3300,"lng":123.9300,"gas":63.50,"diesel":86.80},
-{"id":6,"name":"Petron – Subangdaku","area":"Mandaue","lat":10.3340,"lng":123.9200,"gas":63.50,"diesel":86.80},
-{"id":7,"name":"Unioil – Basak","area":"Lapu-Lapu","lat":10.2900,"lng":123.9600,"gas":63.50,"diesel":86.80},
-{"id":8,"name":"Shell – Mactan","area":"Lapu-Lapu","lat":10.3150,"lng":123.9700,"gas":63.50,"diesel":86.80},
-{"id":9,"name":"Cleanfuel – Talisay","area":"Talisay","lat":10.2500,"lng":123.8450,"gas":63.50,"diesel":86.80},
-{"id":10,"name":"Petron – Tabunok","area":"Talisay","lat":10.2610,"lng":123.8330,"gas":63.50,"diesel":86.80},
-{"id":11,"name":"Seaoil – Minglanilla","area":"Minglanilla","lat":10.2470,"lng":123.7990,"gas":63.50,"diesel":86.80},
-{"id":12,"name":"Phoenix – Naga","area":"Naga","lat":10.2120,"lng":123.7600,"gas":63.50,"diesel":86.80},
-{"id":13,"name":"Caltex – Consolacion","area":"Consolacion","lat":10.3780,"lng":123.9570,"gas":63.50,"diesel":86.80},
-{"id":14,"name":"Petron – Liloan","area":"Liloan","lat":10.4000,"lng":123.9990,"gas":63.50,"diesel":86.80},
-{"id":15,"name":"Shell – Danao","area":"Danao","lat":10.5190,"lng":124.0250,"gas":63.50,"diesel":86.80},
-{"id":16,"name":"Unioil – Carcar","area":"Carcar","lat":10.1080,"lng":123.6410,"gas":63.50,"diesel":86.80},
-{"id":17,"name":"Petron – Camputhaw","brand":"Petron","area":"Camputhaw, Cebu City","lat":10.3175264,"lng":123.8966433,"gas":63.50,"diesel":86.80,"osmId":"way/904108000"},
-{"id":18,"name":"Petron – Carreta","brand":"Petron","area":"Carreta, Cebu City","lat":10.3017065,"lng":123.9107362,"gas":63.50,"diesel":86.80,"osmId":"way/231894586"},
-{"id":19,"name":"Petron – Mambaling","brand":"Petron","area":"Mambaling, Cebu City","lat":10.2920307,"lng":123.8790517,"gas":63.50,"diesel":86.80,"osmId":"way/624756989"},
-{"id":20,"name":"Petron – Sambag II","brand":"Petron","area":"Sambag II, Cebu City","lat":10.3083926,"lng":123.8894541,"gas":63.50,"diesel":86.80,"osmId":"way/611896763"},
-{"id":21,"name":"Petron – Banawa","brand":"Petron","area":"Banawa, Cebu City","lat":10.3156279,"lng":123.8843163,"gas":63.50,"diesel":86.80,"osmId":"way/611960292"},
-{"id":22,"name":"Petron – Banilad","brand":"Petron","area":"Banilad, Cebu City","lat":10.3593168,"lng":123.9153708,"gas":63.50,"diesel":86.80,"osmId":"way/626932710"},
-{"id":23,"name":"Petron – Guadalupe","brand":"Petron","area":"Guadalupe, Cebu City","lat":10.3271870,"lng":123.8817655,"gas":63.50,"diesel":86.80,"osmId":"way/315568105"},
-{"id":24,"name":"Petron – Kasambagan","brand":"Petron","area":"Kasambagan, Cebu City","lat":10.3254894,"lng":123.9165771,"gas":63.50,"diesel":86.80,"osmId":"way/315562062"},
-{"id":25,"name":"Fuel Tech Gas Station","brand":"Fuel Tech","area":"Carreta, Cebu City","lat":10.3089079,"lng":123.9187682,"gas":63.50,"diesel":86.80,"osmId":"way/1346696216"},
-{"id":26,"name":"Total Gas Station","brand":"TotalEnergies","area":"Carreta, Cebu City","lat":10.3115850,"lng":123.9220959,"gas":63.50,"diesel":86.80,"osmId":"way/85131879"},
-{"id":27,"name":"Diatoms Fuel – Tisa","brand":"Diatoms Fuel","area":"Tisa, Cebu City","lat":10.3005433,"lng":123.8743261,"gas":63.50,"diesel":86.80,"osmId":"way/1308417440"},
-{"id":28,"name":"K&A Fuel","brand":"K&A Fuel","area":"Quiot Pardo, Cebu City","lat":10.2926149,"lng":123.8628274,"gas":63.50,"diesel":86.80,"osmId":"way/1476651812"},
-{"id":29,"name":"Ikb Fuel","brand":"Ikb Fuel","area":"Bulacao, Cebu City","lat":10.2775600,"lng":123.8535878,"gas":63.50,"diesel":86.80,"osmId":"way/808882781"},
-{"id":30,"name":"Geminie Gas Station","brand":"Geminie Gas Station","area":"San Jose, Cebu City","lat":10.3780582,"lng":123.9197637,"gas":63.50,"diesel":86.80,"osmId":"way/1043679164"},
-{"id":31,"name":"Caltex – Poblacion","brand":"Caltex","area":"Poblacion, Lapu-Lapu","lat":10.3113619,"lng":123.9538270,"gas":63.50,"diesel":86.80,"osmId":"way/315561794"},
-{"id":32,"name":"Caltex – Basak","brand":"Caltex","area":"Basak, Lapu-Lapu","lat":10.2929216,"lng":123.9659323,"gas":63.50,"diesel":86.80,"osmId":"way/1240034968"},
-{"id":33,"name":"Caltex – Gun-ob","brand":"Caltex","area":"Gun-ob, Lapu-Lapu","lat":10.2940318,"lng":123.9459240,"gas":63.50,"diesel":86.80,"osmId":"node/11469133271"},
-{"id":34,"name":"Seaoil – Looc","brand":"Seaoil","area":"Looc, Lapu-Lapu","lat":10.3036028,"lng":123.9470485,"gas":63.50,"diesel":86.80,"osmId":"way/1420317398"},
-{"id":35,"name":"Seaoil – Marigondon","brand":"Seaoil","area":"Marigondon, Lapu-Lapu","lat":10.2759566,"lng":123.9765174,"gas":63.50,"diesel":86.80,"osmId":"way/1469317719"},
-{"id":36,"name":"Seaoil – Basak","brand":"Seaoil","area":"Basak, Lapu-Lapu","lat":10.2919415,"lng":123.9664729,"gas":63.50,"diesel":86.80,"osmId":"way/1059749236"},
-{"id":37,"name":"Seaoil – Pajo (Patalinjug Avenue)","brand":"Seaoil","area":"Pajo, Lapu-Lapu","lat":10.3094520,"lng":123.9611679,"gas":63.50,"diesel":86.80,"osmId":"node/10074110217"},
-{"id":38,"name":"Seaoil – Pajo (Quezon Highway)","brand":"Seaoil","area":"Pajo, Lapu-Lapu","lat":10.3193942,"lng":123.9657731,"gas":63.50,"diesel":86.80,"osmId":"way/1422986255"},
-{"id":39,"name":"Shell – Pajo","brand":"Shell","area":"Pajo, Lapu-Lapu","lat":10.3085416,"lng":123.9612496,"gas":63.50,"diesel":86.80,"osmId":"way/315568923"},
-{"id":40,"name":"Shell – Pusok","brand":"Shell","area":"Pusok, Lapu-Lapu","lat":10.3236670,"lng":123.9729465,"gas":63.50,"diesel":86.80,"osmId":"way/973035319"},
-{"id":41,"name":"Shell – Matumbo","brand":"Shell","area":"Matumbo, Lapu-Lapu","lat":10.3245198,"lng":123.9733826,"gas":63.50,"diesel":86.80,"osmId":"way/315567989"},
-{"id":42,"name":"Shell – Poblacion","brand":"Shell","area":"Poblacion, Lapu-Lapu","lat":10.2955837,"lng":123.9456278,"gas":63.50,"diesel":86.80,"osmId":"way/1022122737"},
-{"id":43,"name":"Petron – Soong","brand":"Petron","area":"Soong, Lapu-Lapu","lat":10.3036145,"lng":124.0065388,"gas":63.50,"diesel":86.80,"osmId":"node/4727304894"},
-{"id":44,"name":"JTB Fuel Station","brand":"JTB Fuel Station","area":"Poblacion, Lapu-Lapu","lat":10.3124128,"lng":123.9541213,"gas":63.50,"diesel":86.80,"osmId":"way/1338559583"}
+  {
+    "id": 1,
+    "name": "Petron – Colon",
+    "area": "Cebu City",
+    "lat": 10.296,
+    "lng": 123.899,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 2,
+    "name": "Shell – Escario",
+    "area": "Cebu City",
+    "lat": 10.3155,
+    "lng": 123.8975,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 3,
+    "name": "Caltex – IT Park",
+    "area": "Cebu City",
+    "lat": 10.329,
+    "lng": 123.907,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 4,
+    "name": "Seaoil – South Road",
+    "area": "Cebu City",
+    "lat": 10.274,
+    "lng": 123.876,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 5,
+    "name": "Phoenix – Mandaue",
+    "area": "Mandaue",
+    "lat": 10.33,
+    "lng": 123.93,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 6,
+    "name": "Petron – Subangdaku",
+    "area": "Mandaue",
+    "lat": 10.334,
+    "lng": 123.92,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 7,
+    "name": "Unioil – Basak",
+    "area": "Lapu-Lapu",
+    "lat": 10.29,
+    "lng": 123.96,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 8,
+    "name": "Shell – Mactan",
+    "area": "Lapu-Lapu",
+    "lat": 10.315,
+    "lng": 123.97,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 9,
+    "name": "Cleanfuel – Talisay",
+    "area": "Talisay",
+    "lat": 10.25,
+    "lng": 123.845,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 10,
+    "name": "Petron – Tabunok",
+    "area": "Talisay",
+    "lat": 10.261,
+    "lng": 123.833,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 11,
+    "name": "Seaoil – Minglanilla",
+    "area": "Minglanilla",
+    "lat": 10.247,
+    "lng": 123.799,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 12,
+    "name": "Phoenix – Naga",
+    "area": "Naga",
+    "lat": 10.212,
+    "lng": 123.76,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 13,
+    "name": "Caltex – Consolacion",
+    "area": "Consolacion",
+    "lat": 10.378,
+    "lng": 123.957,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 14,
+    "name": "Petron – Liloan",
+    "area": "Liloan",
+    "lat": 10.4,
+    "lng": 123.999,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 15,
+    "name": "Shell – Danao",
+    "area": "Danao",
+    "lat": 10.519,
+    "lng": 124.025,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 16,
+    "name": "Unioil – Carcar",
+    "area": "Carcar",
+    "lat": 10.108,
+    "lng": 123.641,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 17,
+    "name": "Petron – Camputhaw",
+    "brand": "Petron",
+    "area": "Camputhaw, Cebu City",
+    "lat": 10.3175264,
+    "lng": 123.8966433,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/904108000",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 18,
+    "name": "Petron – Carreta",
+    "brand": "Petron",
+    "area": "Carreta, Cebu City",
+    "lat": 10.3017065,
+    "lng": 123.9107362,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/231894586",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 19,
+    "name": "Petron – Mambaling",
+    "brand": "Petron",
+    "area": "Mambaling, Cebu City",
+    "lat": 10.2920307,
+    "lng": 123.8790517,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/624756989",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 20,
+    "name": "Petron – Sambag II",
+    "brand": "Petron",
+    "area": "Sambag II, Cebu City",
+    "lat": 10.3083926,
+    "lng": 123.8894541,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/611896763",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 21,
+    "name": "Petron – Banawa",
+    "brand": "Petron",
+    "area": "Banawa, Cebu City",
+    "lat": 10.3156279,
+    "lng": 123.8843163,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/611960292",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 22,
+    "name": "Petron – Banilad",
+    "brand": "Petron",
+    "area": "Banilad, Cebu City",
+    "lat": 10.3593168,
+    "lng": 123.9153708,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/626932710",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 23,
+    "name": "Petron – Guadalupe",
+    "brand": "Petron",
+    "area": "Guadalupe, Cebu City",
+    "lat": 10.327187,
+    "lng": 123.8817655,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/315568105",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 24,
+    "name": "Petron – Kasambagan",
+    "brand": "Petron",
+    "area": "Kasambagan, Cebu City",
+    "lat": 10.3254894,
+    "lng": 123.9165771,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/315562062",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 25,
+    "name": "Fuel Tech Gas Station",
+    "brand": "Fuel Tech",
+    "area": "Carreta, Cebu City",
+    "lat": 10.3089079,
+    "lng": 123.9187682,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1346696216",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 26,
+    "name": "Total Gas Station",
+    "brand": "TotalEnergies",
+    "area": "Carreta, Cebu City",
+    "lat": 10.311585,
+    "lng": 123.9220959,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/85131879",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 27,
+    "name": "Diatoms Fuel – Tisa",
+    "brand": "Diatoms Fuel",
+    "area": "Tisa, Cebu City",
+    "lat": 10.3005433,
+    "lng": 123.8743261,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1308417440",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 28,
+    "name": "K&A Fuel",
+    "brand": "K&A Fuel",
+    "area": "Quiot Pardo, Cebu City",
+    "lat": 10.2926149,
+    "lng": 123.8628274,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1476651812",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 29,
+    "name": "Ikb Fuel",
+    "brand": "Ikb Fuel",
+    "area": "Bulacao, Cebu City",
+    "lat": 10.27756,
+    "lng": 123.8535878,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/808882781",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 30,
+    "name": "Geminie Gas Station",
+    "brand": "Geminie Gas Station",
+    "area": "San Jose, Cebu City",
+    "lat": 10.3780582,
+    "lng": 123.9197637,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1043679164",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 31,
+    "name": "Caltex – Poblacion",
+    "brand": "Caltex",
+    "area": "Poblacion, Lapu-Lapu",
+    "lat": 10.3113619,
+    "lng": 123.953827,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/315561794",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 32,
+    "name": "Caltex – Basak",
+    "brand": "Caltex",
+    "area": "Basak, Lapu-Lapu",
+    "lat": 10.2929216,
+    "lng": 123.9659323,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1240034968",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 33,
+    "name": "Caltex – Gun-ob",
+    "brand": "Caltex",
+    "area": "Gun-ob, Lapu-Lapu",
+    "lat": 10.2940318,
+    "lng": 123.945924,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "node/11469133271",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 34,
+    "name": "Seaoil – Looc",
+    "brand": "Seaoil",
+    "area": "Looc, Lapu-Lapu",
+    "lat": 10.3036028,
+    "lng": 123.9470485,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1420317398",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 35,
+    "name": "Seaoil – Marigondon",
+    "brand": "Seaoil",
+    "area": "Marigondon, Lapu-Lapu",
+    "lat": 10.2759566,
+    "lng": 123.9765174,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1469317719",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 36,
+    "name": "Seaoil – Basak",
+    "brand": "Seaoil",
+    "area": "Basak, Lapu-Lapu",
+    "lat": 10.2919415,
+    "lng": 123.9664729,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1059749236",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 37,
+    "name": "Seaoil – Pajo (Patalinjug Avenue)",
+    "brand": "Seaoil",
+    "area": "Pajo, Lapu-Lapu",
+    "lat": 10.309452,
+    "lng": 123.9611679,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "node/10074110217",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 38,
+    "name": "Seaoil – Pajo (Quezon Highway)",
+    "brand": "Seaoil",
+    "area": "Pajo, Lapu-Lapu",
+    "lat": 10.3193942,
+    "lng": 123.9657731,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1422986255",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 39,
+    "name": "Shell – Pajo",
+    "brand": "Shell",
+    "area": "Pajo, Lapu-Lapu",
+    "lat": 10.3085416,
+    "lng": 123.9612496,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/315568923",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 40,
+    "name": "Shell – Pusok",
+    "brand": "Shell",
+    "area": "Pusok, Lapu-Lapu",
+    "lat": 10.323667,
+    "lng": 123.9729465,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/973035319",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 41,
+    "name": "Shell – Matumbo",
+    "brand": "Shell",
+    "area": "Matumbo, Lapu-Lapu",
+    "lat": 10.3245198,
+    "lng": 123.9733826,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/315567989",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 42,
+    "name": "Shell – Poblacion",
+    "brand": "Shell",
+    "area": "Poblacion, Lapu-Lapu",
+    "lat": 10.2955837,
+    "lng": 123.9456278,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1022122737",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 43,
+    "name": "Petron – Soong",
+    "brand": "Petron",
+    "area": "Soong, Lapu-Lapu",
+    "lat": 10.3036145,
+    "lng": 124.0065388,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "node/4727304894",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  },
+  {
+    "id": 44,
+    "name": "JTB Fuel Station",
+    "brand": "JTB Fuel Station",
+    "area": "Poblacion, Lapu-Lapu",
+    "lat": 10.3124128,
+    "lng": 123.9541213,
+    "gas": 64.95,
+    "diesel": 88.65,
+    "osmId": "way/1338559583",
+    "priceSource": "AI forecast",
+    "aiPriceUpdatedAt": "2026-12-05T07:13:18.286Z",
+    "aiPriceChange": {
+      "gas": 1.45,
+      "diesel": 1.85
+    },
+    "updated": "2026-12-05T07:13:18.286Z"
+  }
 ]

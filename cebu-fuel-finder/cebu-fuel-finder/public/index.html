@@ -83,13 +83,31 @@
     </aside>
     <section class="station-results-column" aria-label="Station results">
       <div class="results-heading"><div><span class="eyebrow">YOUR OPTIONS</span><h2>Station results</h2></div><span class="result-count" id="resultCount">—</span></div>
+      <section class="fuel-price-outlook" aria-labelledby="fuelOutlookTitle">
+        <div class="fuel-outlook-heading"><div><span class="eyebrow">NEXT WEEK</span><h3 id="fuelOutlookTitle">AI fuel-price outlook</h3></div><span id="fuelOutlookUpdated" class="note"></span></div>
+        <div id="fuelOutlookBody" class="fuel-outlook-body" role="status" aria-live="polite">Loading forecast…</div>
+      </section>
+      <details class="fuel-price-chat">
+        <summary><strong>Ask FuelWise AI</strong><span>Fuel price direction only</span></summary>
+        <div class="fuel-chat-panel">
+          <div class="fuel-chat-log" id="fuelChatLog" role="log" aria-live="polite">
+            <p>Ask whether gasoline or diesel may rise, fall, or stay stable next week.</p>
+          </div>
+          <label for="fuelChatMessage">Ask about next week’s prices</label>
+          <div class="fuel-chat-input">
+            <textarea id="fuelChatMessage" rows="2" maxlength="1000" placeholder="Will diesel prices go up next week?"></textarea>
+            <button type="button" id="fuelChatSend">Ask</button>
+          </div>
+          <p class="note" id="fuelChatStatus">AI predictions are estimates, not official pump-price announcements. Avoid private details.</p>
+        </div>
+      </details>
       <div id="out"><div class="empty-state"><span class="empty-index">01</span><h3>Find a convenient stop</h3><p>Search your starting point or use your location. We’ll compare nearby stations and show how to get there.</p></div></div>
     </section>
     <section class="map-column" aria-label="Cebu fuel station map">
       <div class="map-overline">
         <span>FUEL STATIONS IN CEBU</span>
         <div class="map-overline-actions">
-          <span>Fuel prices are national reference averages, not live station quotes.</span>
+          <span id="priceSourceNote">Fuel prices are national reference averages, not live station quotes.</span>
         </div>
       </div>
       <div id="map" role="application" aria-label="Interactive map of Cebu fuel stations"></div>
@@ -99,7 +117,7 @@
       <div class="map-legend">
         <span><i class="legend-dot recommended-dot"></i> Recommended</span>
         <span><i class="legend-dot"></i> Other stations</span>
-        <span class="legend-note">Dashed line = route · green, amber and red = traffic.</span>
+        <span class="legend-note">Solid blue = selected route · dashed purple = direct route · green, amber and red = traffic.</span>
       </div>
     </section>
   </main>
@@ -149,16 +167,18 @@ async function fetchJson(url, options = {}) {
   if (!response.ok) throw new Error(data.error || 'The server request failed.');
   return data;
 }
-const apiData = url => fetchJson(url);
+const apiData = (url, options = {}) => fetchJson(url, options);
 const CEBU_BOUNDS = [[9.4, 123.2], [11.4, 124.2]];
 const map = L.map('map', {maxBounds: CEBU_BOUNDS, maxBoundsViscosity: 1}).setView([10.3157, 123.8854], 11);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap contributors'}).addTo(map);
 const trafficPane = map.createPane('trafficPane');
 trafficPane.style.zIndex = '450';
-const directRoutePane = map.createPane('directRoutePane');
-directRoutePane.style.zIndex = '430';
 const routeTrafficPane = map.createPane('routeTrafficPane');
 routeTrafficPane.style.zIndex = '480';
+const directRoutePane = map.createPane('directRoutePane');
+directRoutePane.style.zIndex = '500';
+const routePane = map.createPane('routePane');
+routePane.style.zIndex = '520';
 
 // Transparent live traffic tiles layered over the existing Leaflet map.
 const tomtomTrafficLayer = L.tileLayer('/api/traffic/flow/{z}/{x}/{y}.png', {
@@ -234,7 +254,7 @@ setInterval(() => {
 }, 180000);
 
 const pin = (t, cls='') => L.divIcon({className:'', html:`<div class="pin ${cls}">${t}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
-let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], routeLayers = [], routeTrafficLayers = [], directRouteLayers = [], directRouteTrafficLayers = [], trafficRoutes = [], directRoute = null, directRouteSource = '', directRouteError = '', directRouteTrafficMessage = '', directRouteKey = '', routeSource = '', routeNotice = '', tomtomRoutingUnavailable = false, selectedRouteIndex = -1, trafficSegmentController = null, directRouteController = null, all = [], shown = [], selectedStationId = null, pickMode = null, searchSeq = 0, routeSeq = 0, routeController = null;
+let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], routeLayers = [], routeTrafficLayers = [], directRouteLayers = [], directRouteTrafficLayers = [], trafficRoutes = [], directRoute = null, directRouteSource = '', directRouteError = '', directRouteTrafficMessage = '', directRouteKey = '', routeSource = '', routeNotice = '', tomtomRoutingUnavailable = false, selectedRouteIndex = -1, trafficSegmentController = null, directRouteController = null, all = [], shown = [], selectedStationId = null, pickMode = null, searchSeq = 0, routeSeq = 0, routeController = null, fuelChatHistory = [];
 
 function haversine(a, b) {
   const r = x => x * Math.PI / 180, dLat = r(b[0]-a[0]), dLon = r(b[1]-a[1]);
@@ -436,11 +456,15 @@ async function find() {
 
 function drawPins() {
   pins.forEach(p => p.remove()); pins = [];
+  $('priceSourceNote').textContent = stations.some(station => station.priceSource === 'AI forecast')
+    ? 'Prices include AI forecasts; verify with the station before refueling.'
+    : 'Fuel prices are national reference averages, not live station quotes.';
   stations.forEach(s => {
     const idx = shown.findIndex(x => x.id === s.id), r = shown[idx];
     const status = stationValueStatus(s);
     const m = L.marker([s.lat, s.lng], {icon: stationIcon(s)}).addTo(map);
     m.bindPopup(`<b>${esc(s.name)}</b><br>${esc(s.area)}<br>Gasoline ${priceText(s.gas)} · Diesel ${priceText(s.diesel)} ₱/L` +
+      (s.priceSource === 'AI forecast' ? '<br><strong>AI forecast estimate · verify before refueling</strong>' : '') +
       `<br>Value: <b>${esc(status ? status.label : 'Not in the current comparison')}</b>` +
       (r ? `<br>Estimated total: <b>${peso(r.total)}</b>` : ''));
     m.on('click', () => { if (r && start) showRoute(s.id); });
@@ -491,7 +515,8 @@ function priceUpdated(station) {
   if (!station.updated) return '';
   const updated = new Date(station.updated);
   if (Number.isNaN(updated.getTime())) return '';
-  return ` · Updated ${updated.toLocaleString('en-PH', {
+  const source = station.priceSource === 'AI forecast' ? 'AI estimate updated' : 'Updated';
+  return ` · ${source} ${updated.toLocaleString('en-PH', {
     timeZone: 'Asia/Manila',
     day: 'numeric',
     month: 'short',
@@ -538,7 +563,8 @@ function render(source, route, warn) {
     <div class="station-row-meta"><span>${where(r, route)}</span><span>${peso(r.buy)} purchase</span><span>${peso(r.travel)} trip fuel</span></div>
     ${priceUpdated(r) ? `<div class="price-updated">${priceUpdated(r)}</div>` : ''}</div>
     <a class="station-map-link" data-station-id="${r.id}" target="_blank" rel="noopener" href="${stationMapsUrl(r)}"${r.id === selectedStationId ? '' : ' hidden'}>Open station location in Google Maps ↗</a>`);
-  $('out').innerHTML = h + `</div><p class="calculation-note">Estimates use Philippine national average prices, not live station quotes. ${route ? 'Trip fuel estimates use the added route distance.' : 'Trip fuel estimates assume a return trip.'} Check the station price before refueling.</p>`;
+  const hasAiPrices = shown.some(station => station.priceSource === 'AI forecast');
+  $('out').innerHTML = h + `</div><p class="calculation-note">${hasAiPrices ? 'Some listed prices are AI-generated estimates and may not match the pump.' : 'Estimates use Philippine national average prices, not live station quotes.'} ${route ? 'Trip fuel estimates use the added route distance.' : 'Trip fuel estimates assume a return trip.'} Check the station price before refueling.</p>`;
   $('resultCount').textContent = String(shown.length).padStart(2, '0');
   say(`Showing ${shown.length} station(s).`);
 }
@@ -840,20 +866,25 @@ function selectTrafficRoute(index, mapsUrl, fit = true) {
   selectedRouteIndex = index;
   routeLayers.forEach(layer => layer.remove());
   routeLayers = [];
-  trafficRoutes.forEach((option, optionIndex) => {
+  const routeOrder = trafficRoutes.map((_, optionIndex) => optionIndex)
+    .filter(optionIndex => optionIndex !== index).concat(index);
+  routeOrder.forEach(optionIndex => {
+    const option = trafficRoutes[optionIndex];
     const points = option.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
     const selected = optionIndex === index;
     const outline = L.polyline(points, {
+      pane: 'routePane',
       color: '#fff',
-      weight: selected ? 7 : 5,
-      opacity: selected ? .75 : .35,
-      dashArray: '8 9'
+      weight: selected ? 10 : 5,
+      opacity: selected ? .98 : .35,
+      dashArray: selected ? null : '8 9'
     }).addTo(map);
     const line = L.polyline(points, {
-      color: selected ? '#245b9e' : '#68737d',
-      weight: selected ? 3 : 2,
-      opacity: selected ? .75 : .35,
-      dashArray: '8 9'
+      pane: 'routePane',
+      color: selected ? '#164b87' : '#68737d',
+      weight: selected ? 5 : 2,
+      opacity: selected ? 1 : .35,
+      dashArray: selected ? null : '8 9'
     }).addTo(map);
     routeLayers.push(outline, line);
   });
@@ -948,6 +979,68 @@ async function showRoute(id) {
   }
 }
 
+function appendFuelChat(role, text) {
+  const message = document.createElement('p');
+  message.className = `fuel-chat-message ${role}`;
+  message.textContent = text;
+  $('fuelChatLog').appendChild(message);
+  $('fuelChatLog').scrollTop = $('fuelChatLog').scrollHeight;
+}
+async function askFuelPriceBot() {
+  const input = $('fuelChatMessage');
+  const message = input.value.trim();
+  if (!message) return input.focus();
+  const button = $('fuelChatSend');
+  button.disabled = true;
+  button.textContent = 'Thinking…';
+  $('fuelChatStatus').textContent = 'Checking the latest fuel-price forecast…';
+  try {
+    const result = await fetchJson('/api/assistant/fuel-prices', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({message, history: fuelChatHistory.slice(-8)}),
+      timeout: 60000
+    });
+    if (typeof result.reply !== 'string') throw new Error('The chatbot returned an incomplete answer.');
+    appendFuelChat('user', message);
+    appendFuelChat('assistant', result.reply);
+    fuelChatHistory.push({role: 'user', content: message}, {role: 'assistant', content: result.reply});
+    fuelChatHistory = fuelChatHistory.slice(-8);
+    input.value = '';
+    $('fuelChatStatus').textContent = 'Forecasts can be wrong and are not official price announcements.';
+  } catch (error) {
+    appendFuelChat('assistant', error.message);
+    $('fuelChatStatus').textContent = error.message;
+  } finally {
+    button.disabled = false;
+    button.textContent = 'Ask';
+  }
+}
+function renderFuelOutlook(data) {
+  const forecast = data.forecast || {};
+  const cards = ['gasoline', 'diesel'].map(fuel => {
+    const item = forecast[fuel];
+    const label = fuel === 'gasoline' ? 'Gasoline' : 'Diesel';
+    if (!item) return `<div class="fuel-forecast-card"><strong>${label}</strong><span>Unavailable</span></div>`;
+    const direction = item.direction === 'up' ? 'Likely to rise'
+      : item.direction === 'down' ? 'Likely to fall'
+        : item.direction === 'stable' ? 'Likely stable' : 'Uncertain';
+    const amount = item.changePerLiter > 0 ? `+${peso(item.changePerLiter)}` : peso(item.changePerLiter);
+    return `<div class="fuel-forecast-card"><strong>${label}: ${direction}</strong><span>${amount}/L · ${esc(item.confidence)} confidence</span><small>${esc(item.reason)}</small></div>`;
+  }).join('');
+  $('fuelOutlookBody').innerHTML = forecast.error
+    ? `<p class="fuel-forecast-error">${esc(forecast.error)}</p>`
+    : `<p class="fuel-forecast-summary">${esc(forecast.summary)}</p><div class="fuel-forecast-grid">${cards}</div>`;
+  $('fuelOutlookUpdated').textContent = forecast.generatedAt
+    ? 'Updated ' + new Date(forecast.generatedAt).toLocaleTimeString('en-PH', {hour: 'numeric', minute: '2-digit'})
+    : '';
+  $('fuelChatStatus').textContent = 'This forecast does not change saved station prices. Forecasts are estimates, not official announcements.';
+}
+$('fuelChatSend').onclick = askFuelPriceBot;
+$('fuelChatMessage').onkeydown = event => {
+  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) askFuelPriceBot();
+};
+
 $('find').onclick = () => {
   document.querySelector('.trip-options').open = false;
   find();
@@ -959,7 +1052,7 @@ $('car').onchange = () => {
 };
 ['priority', 'liters', 'kmL', 'maxd'].forEach(id => $(id).onchange = () => { if (all.length) find(); });
 $('brandFilters').onchange = () => { if (start) find(); };
-apiData('/api/stations').then(d => {
+apiData('/api/stations', {timeout: 45000}).then(d => {
   if (!Array.isArray(d)) throw new Error('Station data is not valid.');
   stations = d;
   fillBrandFilters();
@@ -974,6 +1067,10 @@ apiData('/api/vehicles').then(d => {
   vehicles = [];
   fillCars();
   say(e.message + ' You can still enter your own km/L.');
+});
+apiData('/api/fuel-price-outlook', {timeout: 35000}).then(renderFuelOutlook).catch(error => {
+  $('fuelOutlookBody').textContent = 'Fuel-price forecast unavailable: ' + error.message;
+  $('fuelChatStatus').textContent = error.message;
 });
 say('Search your starting point or use your location.');
 </script></body></html>

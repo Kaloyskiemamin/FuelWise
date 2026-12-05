@@ -25,13 +25,19 @@ const PASS = process.env.ADMIN_PASSWORD || 'admin123';
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 5;
+const CHAT_WINDOW_MS = 10 * 60 * 1000;
+const CHAT_MAX_REQUESTS = 8;
+const FORECAST_CACHE_MS = 30 * 60 * 1000;
 const MAX_PRICE = 500;
 const MAX_NAME = 80;
 const MAX_AREA = 80;
 const MAX_BRAND = 60;
 const tokens = new Map();          // token -> expiry timestamp
 const loginAttempts = new Map();   // IP -> { count, resetAt }
+const chatRequests = new Map();
 const CEBU = { minLat: 9.4, maxLat: 11.4, minLng: 123.2, maxLng: 124.2 };
+let forecastCache = null;
+let forecastPromise = null;
 
 if (IS_PRODUCTION && DEFAULT_PASSWORD) {
   throw new Error('Set ADMIN_PASSWORD before starting in production.');
@@ -83,6 +89,9 @@ function cleanupTokens() {
   for (const [ip, record] of loginAttempts) {
     if (record.resetAt <= now) loginAttempts.delete(ip);
   }
+  for (const [ip, record] of chatRequests) {
+    if (record.resetAt <= now) chatRequests.delete(ip);
+  }
 }
 const cleanupTimer = setInterval(cleanupTokens, 60 * 60 * 1000);
 cleanupTimer.unref();
@@ -124,6 +133,17 @@ function recordLoginFailure(ip) {
   }
   record.count += 1;
 }
+function rateLimitChat(ip) {
+  const now = Date.now();
+  const record = chatRequests.get(ip);
+  if (!record || record.resetAt <= now) {
+    chatRequests.set(ip, {count: 1, resetAt: now + CHAT_WINDOW_MS});
+    return false;
+  }
+  if (record.count >= CHAT_MAX_REQUESTS) return true;
+  record.count += 1;
+  return false;
+}
 
 const isText = (value, max) =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max;
@@ -132,6 +152,213 @@ const toNumber = value => {
   if (typeof value === 'string' && value.trim() !== '') return Number(value);
   return NaN;
 };
+
+function summarizeMarket(rows, dateField, valueField, unit) {
+  const observations = rows.map(row => ({
+    date: row[dateField],
+    value: toNumber(row[valueField])
+  })).filter(item =>
+    typeof item.date === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(item.date) &&
+    Number.isFinite(item.value) && item.value > 0
+  ).sort((a, b) => a.date.localeCompare(b.date));
+  if (observations.length < 10) throw new Error('Not enough recent market observations for a weekly estimate.');
+  const previous = observations.slice(-10, -5);
+  const recent = observations.slice(-5);
+  const average = values => values.reduce((total, item) => total + item.value, 0) / values.length;
+  const previousAverage = average(previous);
+  const recentAverage = average(recent);
+  const percentChange = (recentAverage - previousAverage) / previousAverage * 100;
+  return {
+    latest: observations[observations.length - 1].value,
+    latestDate: observations[observations.length - 1].date,
+    previousWeekAverage: Number(previousAverage.toFixed(4)),
+    recentWeekAverage: Number(recentAverage.toFixed(4)),
+    percentChange: Number(percentChange.toFixed(2)),
+    direction: Math.abs(percentChange) < 0.3 ? 'stable' : percentChange > 0 ? 'up' : 'down',
+    unit
+  };
+}
+
+async function fetchMarketJson(url, label) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(url, {signal: controller.signal});
+    if (!response.ok) throw new Error(`${label} returned HTTP ${response.status}.`);
+    return await response.json();
+  } catch (error) {
+    if (error.name === 'AbortError') throw new Error(`${label} request timed out.`);
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fetchMarketIndicators() {
+  if (!process.env.EIA_API_KEY) throw new Error('Set EIA_API_KEY to enable automatic fuel-price forecasts.');
+  const brentUrl = new URL('https://api.eia.gov/v2/petroleum/pri/spt/data/');
+  brentUrl.searchParams.set('api_key', process.env.EIA_API_KEY);
+  brentUrl.searchParams.set('frequency', 'daily');
+  brentUrl.searchParams.set('data[0]', 'value');
+  brentUrl.searchParams.append('facets[series][]', 'RBRTE');
+  brentUrl.searchParams.set('sort[0][column]', 'period');
+  brentUrl.searchParams.set('sort[0][direction]', 'desc');
+  brentUrl.searchParams.set('offset', '0');
+  brentUrl.searchParams.set('length', '30');
+
+  const end = new Date();
+  const start = new Date(end);
+  start.setUTCDate(start.getUTCDate() - 45);
+  const forexUrl = new URL('https://api.frankfurter.dev/v2/rates');
+  forexUrl.searchParams.set('from', start.toISOString().slice(0, 10));
+  forexUrl.searchParams.set('to', end.toISOString().slice(0, 10));
+  forexUrl.searchParams.set('base', 'USD');
+  forexUrl.searchParams.set('quotes', 'PHP');
+
+  const [brentData, forexRows] = await Promise.all([
+    fetchMarketJson(brentUrl, 'EIA Brent feed'),
+    fetchMarketJson(forexUrl, 'USD/PHP feed')
+  ]);
+  return {
+    brent: summarizeMarket(brentData.response && brentData.response.data || [], 'period', 'value', 'USD/barrel'),
+    usdPhp: summarizeMarket(forexRows, 'date', 'rate', 'PHP/USD')
+  };
+}
+
+async function requestFuelForecast(market, averagePrices) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('Set GEMINI_API_KEY to enable the fuel-price chatbot and automatic updates.');
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const schema = {
+    type: 'object',
+    properties: {
+      summary: {type: 'string'},
+      gasoline: {
+        type: 'object',
+        properties: {
+          direction: {type: 'string', enum: ['up', 'down', 'stable', 'uncertain']},
+          changePerLiter: {type: 'number'},
+          confidence: {type: 'string', enum: ['low', 'medium', 'high']},
+          reason: {type: 'string'}
+        },
+        required: ['direction', 'changePerLiter', 'confidence', 'reason']
+      },
+      diesel: {
+        type: 'object',
+        properties: {
+          direction: {type: 'string', enum: ['up', 'down', 'stable', 'uncertain']},
+          changePerLiter: {type: 'number'},
+          confidence: {type: 'string', enum: ['low', 'medium', 'high']},
+          reason: {type: 'string'}
+        },
+        required: ['direction', 'changePerLiter', 'confidence', 'reason']
+      }
+    },
+    required: ['summary', 'gasoline', 'diesel']
+  };
+  const prompt = {
+    asOf: new Date().toISOString(),
+    market,
+    currentStationPriceAverages: averagePrices
+  };
+  const systemText = `You are a cautious Philippines fuel-price forecasting assistant. Use only the supplied Brent crude, USD/PHP, and current station price averages. Forecast next week's change per liter separately for gasoline and diesel. Never invent DOE announcements, facts, or data. If market inputs are missing, conflicting, or do not support a direction, return "uncertain", changePerLiter 0, and low confidence. For up/down, the change sign must match the direction. Keep each estimate within PHP 5/L. Stable changes must be within PHP 0.30/L. Explain briefly that this is a model estimate, not a confirmed pump-price adjustment. Always call the required function.`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 20000);
+  try {
+    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey},
+      body: JSON.stringify({
+        systemInstruction: {parts: [{text: systemText}]},
+        tools: [{functionDeclarations: [{
+          name: 'forecast_next_week_fuel_prices',
+          description: 'Predict whether gasoline and diesel prices may rise, fall or stay stable next week.',
+          parameters: schema
+        }]}],
+        toolConfig: {functionCallingConfig: {mode: 'ANY', allowedFunctionNames: ['forecast_next_week_fuel_prices']}},
+        generationConfig: {maxOutputTokens: 700},
+        contents: [{role: 'user', parts: [{text: JSON.stringify(prompt)}]}]
+      }),
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      const error = new Error(`Gemini returned HTTP ${response.status}.`);
+      error.status = response.status;
+      throw error;
+    }
+    const responseData = await response.json();
+    const parts = responseData.candidates && responseData.candidates[0] &&
+      responseData.candidates[0].content && responseData.candidates[0].content.parts;
+    const call = Array.isArray(parts)
+      ? parts.find(part => part.functionCall && part.functionCall.name === 'forecast_next_week_fuel_prices')
+      : null;
+    const result = call && call.functionCall.args;
+    if (!result || typeof result !== 'object' || !isText(result.summary, 500)) {
+      throw new Error('Gemini returned an incomplete fuel-price forecast.');
+    }
+    return result;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function validateFuelPrediction(prediction, label) {
+  const directions = ['up', 'down', 'stable', 'uncertain'];
+  const confidences = ['low', 'medium', 'high'];
+  const direction = prediction && prediction.direction;
+  const change = toNumber(prediction && prediction.changePerLiter);
+  const confidence = prediction && prediction.confidence;
+  if (!directions.includes(direction) || !confidences.includes(confidence) ||
+      !Number.isFinite(change) || Math.abs(change) > 5) {
+    throw new Error(`Gemini returned an invalid ${label} prediction.`);
+  }
+  if ((direction === 'up' && change <= 0) ||
+      (direction === 'down' && change >= 0) ||
+      (direction === 'stable' && Math.abs(change) > 0.3) ||
+      (direction === 'uncertain' && change !== 0)) {
+    throw new Error(`Gemini returned an inconsistent ${label} prediction.`);
+  }
+  return {
+    direction,
+    changePerLiter: Number(change.toFixed(2)),
+    confidence,
+    reason: isText(prediction.reason, 240) ? prediction.reason.trim() : 'No explanation provided.'
+  };
+}
+
+async function generateFuelForecast(force = false) {
+  if (!force && forecastCache && forecastCache.expiresAt > Date.now()) return forecastCache.data;
+  if (forecastPromise) return forecastPromise;
+  const task = (async () => {
+    const [market, stations] = await Promise.all([fetchMarketIndicators(), Promise.resolve(load())]);
+    if (!stations.length) throw new Error('Cannot forecast fuel prices because no station prices are configured.');
+    const averagePrices = ['gas', 'diesel'].reduce((result, fuel) => {
+      const prices = stations.map(station => toNumber(station[fuel])).filter(price => Number.isFinite(price) && price > 0);
+      if (!prices.length) throw new Error(`No valid ${fuel} prices are available for forecasting.`);
+      result[fuel] = Number((prices.reduce((sum, price) => sum + price, 0) / prices.length).toFixed(2));
+      return result;
+    }, {});
+    const generated = await requestFuelForecast(market, averagePrices);
+    const forecast = {
+      summary: generated.summary.trim(),
+      gasoline: validateFuelPrediction(generated.gasoline, 'gasoline'),
+      diesel: validateFuelPrediction(generated.diesel, 'diesel'),
+      market,
+      averagePrices,
+      generatedAt: new Date().toISOString()
+    };
+    forecastCache = {expiresAt: Date.now() + FORECAST_CACHE_MS, data: forecast};
+    return forecast;
+  })();
+  forecastPromise = task;
+  try {
+    return await task;
+  } finally {
+    if (forecastPromise === task) forecastPromise = null;
+  }
+}
+
 const validPrice = value => {
   const price = toNumber(value);
   return Number.isFinite(price) && price >= 1 && price <= MAX_PRICE;
@@ -169,6 +396,95 @@ const nextId = rows => rows.reduce((max, row) => {
   return Number.isInteger(id) && id > max ? id : max;
 }, 0) + 1;
 
+app.get('/api/fuel-price-outlook', async (req, res) => {
+  try {
+    const forecast = await generateFuelForecast();
+    res.json({forecast});
+  } catch (error) {
+    console.error('Fuel-price outlook failed:', error.message);
+    const status = error.status === 429 ? 429 : /GEMINI_API_KEY|EIA_API_KEY/.test(error.message) ? 503 : 502;
+    res.status(status).json({error: error.message});
+  }
+});
+
+app.post('/api/assistant/fuel-prices', async (req, res) => {
+  const body = req.body || {};
+  const history = body.history === undefined ? [] : body.history;
+  if (!isText(body.message, 1000)) {
+    return res.status(400).json({error: 'Enter a fuel-price question of 1,000 characters or fewer.'});
+  }
+  if (!Array.isArray(history) || history.length > 8 ||
+      history.some(turn => !turn || !['user', 'assistant'].includes(turn.role) || !isText(turn.content, 1000))) {
+    return res.status(400).json({error: 'Conversation history must contain up to eight short text messages.'});
+  }
+  if (rateLimitChat(req.ip || 'unknown')) {
+    return res.status(429).json({error: 'Chat request limit reached. Try again in a few minutes.'});
+  }
+  try {
+    const forecast = forecastCache && forecastCache.expiresAt > Date.now()
+      ? forecastCache.data
+      : await generateFuelForecast();
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) throw new Error('Set GEMINI_API_KEY to enable the fuel-price chatbot.');
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+    const systemText = `You are FuelWise's fuel-price chatbot. Your only topic is whether Cebu gasoline or diesel prices may rise, fall or stay stable next week. Answer in the user's language, including English, Cebuano/Bisaya, or Tagalog. Use only this forecast: ${JSON.stringify(forecast)}. Explain the confidence and never claim the forecast is guaranteed or an official announcement. If asked something unrelated, politely say you only answer next-week fuel-price questions. Always call the required function.`;
+    const request = {
+      systemInstruction: {parts: [{text: systemText}]},
+      tools: [{functionDeclarations: [{
+        name: 'answer_fuel_price_question',
+        description: 'Answer a user question using the next-week gasoline and diesel forecast.',
+        parameters: {
+          type: 'object',
+          properties: {reply: {type: 'string'}},
+          required: ['reply']
+        }
+      }]}],
+      toolConfig: {functionCallingConfig: {mode: 'ANY', allowedFunctionNames: ['answer_fuel_price_question']}},
+      generationConfig: {maxOutputTokens: 500},
+      contents: [
+        ...history.map(turn => ({
+          role: turn.role === 'assistant' ? 'model' : 'user',
+          parts: [{text: turn.content.trim()}]
+        })),
+        {role: 'user', parts: [{text: body.message.trim()}]}
+      ]
+    };
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+      const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey},
+        body: JSON.stringify(request),
+        signal: controller.signal
+      });
+      if (!upstream.ok) {
+        const error = new Error(`Gemini returned HTTP ${upstream.status}.`);
+        error.status = upstream.status;
+        throw error;
+      }
+      const response = await upstream.json();
+      const parts = response.candidates && response.candidates[0] &&
+        response.candidates[0].content && response.candidates[0].content.parts;
+      const call = Array.isArray(parts)
+        ? parts.find(part => part.functionCall && part.functionCall.name === 'answer_fuel_price_question')
+        : null;
+      const answer = call && call.functionCall.args && call.functionCall.args.reply;
+      if (!isText(answer, 1000)) {
+        return res.status(502).json({error: 'Gemini returned an incomplete answer. Please try again.'});
+      }
+      return res.json({reply: answer.trim()});
+    } finally {
+      clearTimeout(timeout);
+    }
+  } catch (error) {
+    console.error('Fuel-price chatbot failed:', error.message);
+    const status = error.status === 429 ? 429 : error.name === 'AbortError' ? 504 :
+      /GEMINI_API_KEY|EIA_API_KEY/.test(error.message) ? 503 : 502;
+    return res.status(status).json({error: error.message});
+  }
+});
+
 app.get('/api/stations', (req, res) => res.json(load()));
 app.get('/api/vehicles', (req, res) => res.json(loadVehicles()));
 
@@ -204,7 +520,15 @@ app.put('/api/stations/:id', auth, (req, res) => {
       error: `Fill in station name (max ${MAX_NAME}), area (max ${MAX_AREA}), Cebu coordinates and prices between 1 and ${MAX_PRICE}`
     });
   }
+  const pricesChanged = Number(station.gas) !== toNumber(req.body.gas) ||
+    Number(station.diesel) !== toNumber(req.body.diesel);
   Object.assign(station, stationFields(req.body), { updated: new Date().toISOString() });
+  if (pricesChanged) {
+    delete station.priceSource;
+    delete station.aiPriceUpdatedAt;
+    delete station.aiPriceChange;
+    forecastCache = null;
+  }
   save(data);
   res.json(station);
 });
@@ -219,6 +543,7 @@ app.post('/api/stations', auth, (req, res) => {
   const station = { id: nextId(data), ...stationFields(req.body), updated: new Date().toISOString() };
   data.push(station);
   save(data);
+  forecastCache = null;
   res.json(station);
 });
 
@@ -229,6 +554,7 @@ app.delete('/api/stations/:id', auth, (req, res) => {
   if (index === -1) return res.status(404).json({ error: 'Station not found' });
   data.splice(index, 1);
   save(data);
+  forecastCache = null;
   res.json({ ok: true });
 });
 

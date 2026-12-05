@@ -112,12 +112,12 @@ async function fetchWithTimeout(url, options = {}, timeout = 15000) {
     clearTimeout(timer);
   }
 }
-async function api(url, method = 'GET', body) {
+async function api(url, method = 'GET', body, timeout = 15000) {
   const r = await fetchWithTimeout(url, {
     method,
     headers: {'Content-Type': 'application/json', 'x-token': token},
     body: body && JSON.stringify(body)
-  });
+  }, timeout);
   const contentType = r.headers.get('content-type') || '';
   if (!contentType.toLowerCase().includes('application/json')) {
     throw new Error('The server returned a page instead of API data. Restart it with npm start from the cebu-fuel-finder project folder, then open http://localhost:3000.');
@@ -189,7 +189,7 @@ $('qGo').onclick = async () => {
 $('q').onkeydown = e => { if (e.key === 'Enter') $('qGo').click(); };
 
 async function load() {
-  const d = await api('/api/stations');
+  const d = await api('/api/stations', 'GET', undefined, 45000);
   stationData = d;
   $('rows').innerHTML = d.length ? d.map(s => `<tr>
     <td><input id="name${s.id}" value="${esc(s.name)}" maxlength="80" aria-label="Station name"></td>
@@ -216,7 +216,12 @@ async function loadVehicles() {
     </tr>`).join('') : '<tr><td colspan="5">No vehicle types yet. Add one above.</td></tr>';
 }
 const locate = (la, lo) => { map.setView([la, lo], 16); window.scrollTo({top: 0, behavior: 'smooth'}); };
-async function enter() { $('loginBox').style.display = 'none'; $('panel').style.display = 'block'; initMap(); await Promise.all([load(), loadVehicles()]); }
+async function enter() {
+  $('loginBox').style.display = 'none';
+  $('panel').style.display = 'block';
+  initMap();
+  await Promise.all([load(), loadVehicles()]);
+}
 async function save(id) {
   try {
     await api('/api/stations/' + id, 'PUT', {

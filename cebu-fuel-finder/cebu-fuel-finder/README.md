@@ -13,16 +13,16 @@ For live traffic tiles and traffic-aware route alternatives, create a `.env`
 file beside `server.js`, set `TOMTOM_API_KEY` to your TomTom key, and ensure the
 key has Traffic Flow and Routing API access. Restart the server after changing
 the key. Keep `.env` private.
-For the fuel-price chatbot and forecast, also set `GEMINI_API_KEY` and
+For the fuel-price outlook, also set `GEMINI_API_KEY` and
 `EIA_API_KEY` in that private `.env` file. FuelWise uses
 Google Gemini (`gemini-3.5-flash-lite` by default) with the free-tier quota;
 Frankfurter supplies USD/PHP rates without a key. Review Google's current
 [pricing and data-use terms](https://ai.google.dev/gemini-api/docs/models/gemini-3.5-flash-lite)
-before using it, and do not send private information to the chatbot.
+before using it.
 
-The chatbot only discusses whether gasoline and diesel may rise, fall or stay
-stable next week. Forecasts are read-only and never change saved station prices.
-They are estimates, not verified pump prices or official announcements.
+The fuel-price outlook estimates whether gasoline and diesel may rise, fall or
+stay stable next week. It is read-only and never changes saved station prices.
+These are estimates, not verified pump prices or official announcements.
 Station details and prices live in data/stations.json. The seed gasoline and
 diesel prices use Philippine national averages reported for 23-Nov-2026
 (PHP 63.50/L and PHP 86.80/L, respectively), sourced by

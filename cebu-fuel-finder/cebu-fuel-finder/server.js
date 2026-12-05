@@ -25,8 +25,6 @@ const PASS = process.env.ADMIN_PASSWORD || 'admin123';
 const TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
 const LOGIN_WINDOW_MS = 15 * 60 * 1000;
 const LOGIN_MAX_ATTEMPTS = 5;
-const CHAT_WINDOW_MS = 10 * 60 * 1000;
-const CHAT_MAX_REQUESTS = 8;
 const FORECAST_CACHE_MS = 30 * 60 * 1000;
 const MAX_PRICE = 500;
 const MAX_NAME = 80;
@@ -34,7 +32,6 @@ const MAX_AREA = 80;
 const MAX_BRAND = 60;
 const tokens = new Map();          // token -> expiry timestamp
 const loginAttempts = new Map();   // IP -> { count, resetAt }
-const chatRequests = new Map();
 const CEBU = { minLat: 9.4, maxLat: 11.4, minLng: 123.2, maxLng: 124.2 };
 let forecastCache = null;
 let forecastPromise = null;
@@ -89,9 +86,6 @@ function cleanupTokens() {
   for (const [ip, record] of loginAttempts) {
     if (record.resetAt <= now) loginAttempts.delete(ip);
   }
-  for (const [ip, record] of chatRequests) {
-    if (record.resetAt <= now) chatRequests.delete(ip);
-  }
 }
 const cleanupTimer = setInterval(cleanupTokens, 60 * 60 * 1000);
 cleanupTimer.unref();
@@ -133,18 +127,6 @@ function recordLoginFailure(ip) {
   }
   record.count += 1;
 }
-function rateLimitChat(ip) {
-  const now = Date.now();
-  const record = chatRequests.get(ip);
-  if (!record || record.resetAt <= now) {
-    chatRequests.set(ip, {count: 1, resetAt: now + CHAT_WINDOW_MS});
-    return false;
-  }
-  if (record.count >= CHAT_MAX_REQUESTS) return true;
-  record.count += 1;
-  return false;
-}
-
 const isText = (value, max) =>
   typeof value === 'string' && value.trim().length > 0 && value.trim().length <= max;
 const toNumber = value => {
@@ -228,7 +210,7 @@ async function fetchMarketIndicators() {
 
 async function requestFuelForecast(market, averagePrices) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error('Set GEMINI_API_KEY to enable the fuel-price chatbot and automatic updates.');
+  if (!apiKey) throw new Error('Set GEMINI_API_KEY to enable the fuel-price outlook.');
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const schema = {
     type: 'object',
@@ -404,84 +386,6 @@ app.get('/api/fuel-price-outlook', async (req, res) => {
     console.error('Fuel-price outlook failed:', error.message);
     const status = error.status === 429 ? 429 : /GEMINI_API_KEY|EIA_API_KEY/.test(error.message) ? 503 : 502;
     res.status(status).json({error: error.message});
-  }
-});
-
-app.post('/api/assistant/fuel-prices', async (req, res) => {
-  const body = req.body || {};
-  const history = body.history === undefined ? [] : body.history;
-  if (!isText(body.message, 1000)) {
-    return res.status(400).json({error: 'Enter a fuel-price question of 1,000 characters or fewer.'});
-  }
-  if (!Array.isArray(history) || history.length > 8 ||
-      history.some(turn => !turn || !['user', 'assistant'].includes(turn.role) || !isText(turn.content, 1000))) {
-    return res.status(400).json({error: 'Conversation history must contain up to eight short text messages.'});
-  }
-  if (rateLimitChat(req.ip || 'unknown')) {
-    return res.status(429).json({error: 'Chat request limit reached. Try again in a few minutes.'});
-  }
-  try {
-    const forecast = forecastCache && forecastCache.expiresAt > Date.now()
-      ? forecastCache.data
-      : await generateFuelForecast();
-    const apiKey = process.env.GEMINI_API_KEY;
-    if (!apiKey) throw new Error('Set GEMINI_API_KEY to enable the fuel-price chatbot.');
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-    const systemText = `You are FuelWise's fuel-price chatbot. Your only topic is whether Cebu gasoline or diesel prices may rise, fall or stay stable next week. Answer in the user's language, including English, Cebuano/Bisaya, or Tagalog. Use only this forecast: ${JSON.stringify(forecast)}. Explain the confidence and never claim the forecast is guaranteed or an official announcement. If asked something unrelated, politely say you only answer next-week fuel-price questions. Always call the required function.`;
-    const request = {
-      systemInstruction: {parts: [{text: systemText}]},
-      tools: [{functionDeclarations: [{
-        name: 'answer_fuel_price_question',
-        description: 'Answer a user question using the next-week gasoline and diesel forecast.',
-        parameters: {
-          type: 'object',
-          properties: {reply: {type: 'string'}},
-          required: ['reply']
-        }
-      }]}],
-      toolConfig: {functionCallingConfig: {mode: 'ANY', allowedFunctionNames: ['answer_fuel_price_question']}},
-      generationConfig: {maxOutputTokens: 500},
-      contents: [
-        ...history.map(turn => ({
-          role: turn.role === 'assistant' ? 'model' : 'user',
-          parts: [{text: turn.content.trim()}]
-        })),
-        {role: 'user', parts: [{text: body.message.trim()}]}
-      ]
-    };
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 20000);
-    try {
-      const upstream = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json', 'x-goog-api-key': apiKey},
-        body: JSON.stringify(request),
-        signal: controller.signal
-      });
-      if (!upstream.ok) {
-        const error = new Error(`Gemini returned HTTP ${upstream.status}.`);
-        error.status = upstream.status;
-        throw error;
-      }
-      const response = await upstream.json();
-      const parts = response.candidates && response.candidates[0] &&
-        response.candidates[0].content && response.candidates[0].content.parts;
-      const call = Array.isArray(parts)
-        ? parts.find(part => part.functionCall && part.functionCall.name === 'answer_fuel_price_question')
-        : null;
-      const answer = call && call.functionCall.args && call.functionCall.args.reply;
-      if (!isText(answer, 1000)) {
-        return res.status(502).json({error: 'Gemini returned an incomplete answer. Please try again.'});
-      }
-      return res.json({reply: answer.trim()});
-    } finally {
-      clearTimeout(timeout);
-    }
-  } catch (error) {
-    console.error('Fuel-price chatbot failed:', error.message);
-    const status = error.status === 429 ? 429 : error.name === 'AbortError' ? 504 :
-      /GEMINI_API_KEY|EIA_API_KEY/.test(error.message) ? 503 : 502;
-    return res.status(status).json({error: error.message});
   }
 });
 

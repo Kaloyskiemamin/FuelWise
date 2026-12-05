@@ -87,20 +87,6 @@
         <div class="fuel-outlook-heading"><div><span class="eyebrow">NEXT WEEK</span><h3 id="fuelOutlookTitle">AI fuel-price outlook</h3></div><span id="fuelOutlookUpdated" class="note"></span></div>
         <div id="fuelOutlookBody" class="fuel-outlook-body" role="status" aria-live="polite">Loading forecast…</div>
       </section>
-      <details class="fuel-price-chat">
-        <summary><strong>Ask FuelWise AI</strong><span>Fuel price direction only</span></summary>
-        <div class="fuel-chat-panel">
-          <div class="fuel-chat-log" id="fuelChatLog" role="log" aria-live="polite">
-            <p>Ask whether gasoline or diesel may rise, fall, or stay stable next week.</p>
-          </div>
-          <label for="fuelChatMessage">Ask about next week’s prices</label>
-          <div class="fuel-chat-input">
-            <textarea id="fuelChatMessage" rows="2" maxlength="1000" placeholder="Will diesel prices go up next week?"></textarea>
-            <button type="button" id="fuelChatSend">Ask</button>
-          </div>
-          <p class="note" id="fuelChatStatus">AI predictions are estimates, not official pump-price announcements. Avoid private details.</p>
-        </div>
-      </details>
       <div id="out"><div class="empty-state"><span class="empty-index">01</span><h3>Find a convenient stop</h3><p>Search your starting point or use your location. We’ll compare nearby stations and show how to get there.</p></div></div>
     </section>
     <section class="map-column" aria-label="Cebu fuel station map">
@@ -254,7 +240,7 @@ setInterval(() => {
 }, 180000);
 
 const pin = (t, cls='') => L.divIcon({className:'', html:`<div class="pin ${cls}">${t}</div>`, iconSize:[26,26], iconAnchor:[13,13]});
-let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], routeLayers = [], routeTrafficLayers = [], directRouteLayers = [], directRouteTrafficLayers = [], trafficRoutes = [], directRoute = null, directRouteSource = '', directRouteError = '', directRouteTrafficMessage = '', directRouteKey = '', routeSource = '', routeNotice = '', tomtomRoutingUnavailable = false, selectedRouteIndex = -1, trafficSegmentController = null, directRouteController = null, all = [], shown = [], selectedStationId = null, pickMode = null, searchSeq = 0, routeSeq = 0, routeController = null, fuelChatHistory = [];
+let stations = [], vehicles = [], start = null, dest = null, mA = null, mB = null, pins = [], routeLayers = [], routeTrafficLayers = [], directRouteLayers = [], directRouteTrafficLayers = [], trafficRoutes = [], directRoute = null, directRouteSource = '', directRouteError = '', directRouteTrafficMessage = '', directRouteKey = '', routeSource = '', routeNotice = '', tomtomRoutingUnavailable = false, selectedRouteIndex = -1, trafficSegmentController = null, directRouteController = null, all = [], shown = [], selectedStationId = null, pickMode = null, searchSeq = 0, routeSeq = 0, routeController = null;
 
 function haversine(a, b) {
   const r = x => x * Math.PI / 180, dLat = r(b[0]-a[0]), dLon = r(b[1]-a[1]);
@@ -979,43 +965,6 @@ async function showRoute(id) {
   }
 }
 
-function appendFuelChat(role, text) {
-  const message = document.createElement('p');
-  message.className = `fuel-chat-message ${role}`;
-  message.textContent = text;
-  $('fuelChatLog').appendChild(message);
-  $('fuelChatLog').scrollTop = $('fuelChatLog').scrollHeight;
-}
-async function askFuelPriceBot() {
-  const input = $('fuelChatMessage');
-  const message = input.value.trim();
-  if (!message) return input.focus();
-  const button = $('fuelChatSend');
-  button.disabled = true;
-  button.textContent = 'Thinking…';
-  $('fuelChatStatus').textContent = 'Checking the latest fuel-price forecast…';
-  try {
-    const result = await fetchJson('/api/assistant/fuel-prices', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({message, history: fuelChatHistory.slice(-8)}),
-      timeout: 60000
-    });
-    if (typeof result.reply !== 'string') throw new Error('The chatbot returned an incomplete answer.');
-    appendFuelChat('user', message);
-    appendFuelChat('assistant', result.reply);
-    fuelChatHistory.push({role: 'user', content: message}, {role: 'assistant', content: result.reply});
-    fuelChatHistory = fuelChatHistory.slice(-8);
-    input.value = '';
-    $('fuelChatStatus').textContent = 'Forecasts can be wrong and are not official price announcements.';
-  } catch (error) {
-    appendFuelChat('assistant', error.message);
-    $('fuelChatStatus').textContent = error.message;
-  } finally {
-    button.disabled = false;
-    button.textContent = 'Ask';
-  }
-}
 function renderFuelOutlook(data) {
   const forecast = data.forecast || {};
   const cards = ['gasoline', 'diesel'].map(fuel => {
@@ -1034,12 +983,7 @@ function renderFuelOutlook(data) {
   $('fuelOutlookUpdated').textContent = forecast.generatedAt
     ? 'Updated ' + new Date(forecast.generatedAt).toLocaleTimeString('en-PH', {hour: 'numeric', minute: '2-digit'})
     : '';
-  $('fuelChatStatus').textContent = 'This forecast does not change saved station prices. Forecasts are estimates, not official announcements.';
 }
-$('fuelChatSend').onclick = askFuelPriceBot;
-$('fuelChatMessage').onkeydown = event => {
-  if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) askFuelPriceBot();
-};
 
 $('find').onclick = () => {
   document.querySelector('.trip-options').open = false;
@@ -1070,7 +1014,6 @@ apiData('/api/vehicles').then(d => {
 });
 apiData('/api/fuel-price-outlook', {timeout: 35000}).then(renderFuelOutlook).catch(error => {
   $('fuelOutlookBody').textContent = 'Fuel-price forecast unavailable: ' + error.message;
-  $('fuelChatStatus').textContent = error.message;
 });
 say('Search your starting point or use your location.');
 </script></body></html>

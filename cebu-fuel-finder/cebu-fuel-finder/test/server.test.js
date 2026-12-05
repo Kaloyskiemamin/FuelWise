@@ -93,7 +93,7 @@ test('admin APIs validate data and support station and vehicle edits', async t =
   assert.equal(deletedVehicle.status, 200);
 });
 
-test('fuel outlook and chatbot forecast prices without changing saved station prices', async t => {
+test('fuel outlook forecasts without a chatbot or changing saved station prices', async t => {
   const dataDirectory = path.join(__dirname, '..', 'data');
   const stationsFile = path.join(dataDirectory, 'stations.json');
   const originalStations = fs.readFileSync(stationsFile);
@@ -106,7 +106,6 @@ test('fuel outlook and chatbot forecast prices without changing saved station pr
   process.env.EIA_API_KEY = 'test-eia-key';
   delete process.env.GEMINI_MODEL;
   let forecastCalls = 0;
-  let chatCalls = 0;
   const dates = Array.from({length: 12}, (_, index) => {
     const date = new Date();
     date.setUTCDate(date.getUTCDate() - (11 - index));
@@ -131,35 +130,19 @@ test('fuel outlook and chatbot forecast prices without changing saved station pr
       const requestBody = JSON.parse(options.body);
       assert.equal(requestBody.toolConfig.functionCallingConfig.mode, 'ANY');
       const functionName = requestBody.tools[0].functionDeclarations[0].name;
-      if (functionName === 'forecast_next_week_fuel_prices') {
-        forecastCalls++;
-        return new Response(JSON.stringify({
-          candidates: [{
-            content: {
-              parts: [{
-                functionCall: {
-                  name: functionName,
-                  args: {
-                    summary: 'Gasoline may rise and diesel may fall next week.',
-                    gasoline: {direction: 'up', changePerLiter: 0.5, confidence: 'low', reason: 'Brent and the peso moved upward.'},
-                    diesel: {direction: 'down', changePerLiter: -0.25, confidence: 'low', reason: 'Estimate based on the market inputs.'}
-                  }
-                }
-              }]
-            }
-          }]
-        }), {status: 200, headers: {'Content-Type': 'application/json'}});
-      }
-      assert.equal(functionName, 'answer_fuel_price_question');
-      chatCalls++;
-      assert.match(requestBody.systemInstruction.parts[0].text, /Your only topic is whether Cebu gasoline or diesel/);
+      assert.equal(functionName, 'forecast_next_week_fuel_prices');
+      forecastCalls++;
       return new Response(JSON.stringify({
         candidates: [{
           content: {
             parts: [{
               functionCall: {
                 name: functionName,
-                args: {reply: 'Gasoline may rise slightly next week, but the AI estimate is uncertain.'}
+                args: {
+                  summary: 'Gasoline may rise and diesel may fall next week.',
+                  gasoline: {direction: 'up', changePerLiter: 0.5, confidence: 'low', reason: 'Brent and the peso moved upward.'},
+                  diesel: {direction: 'down', changePerLiter: -0.25, confidence: 'low', reason: 'Estimate based on the market inputs.'}
+                }
               }
             }]
           }
@@ -197,6 +180,14 @@ test('fuel outlook and chatbot forecast prices without changing saved station pr
     body: body === undefined ? undefined : JSON.stringify(body)
   });
 
+  const page = await request('/');
+  const html = await page.text();
+  assert.match(html, /fuelOutlookTitle/);
+  assert.doesNotMatch(html, /fuel-price-chat|fuelChatMessage|Ask FuelWise AI/);
+  const removedChatEndpoint = await request('/api/assistant/fuel-prices', 'POST', {
+    message: 'Will gasoline rise next week?'
+  });
+  assert.equal(removedChatEndpoint.status, 404);
   const removedAutomationEndpoint = await request('/api/admin/auto-price-update');
   assert.equal(removedAutomationEndpoint.status, 404);
   const stationsBeforeForecast = await (await request('/api/stations')).json();
@@ -207,15 +198,8 @@ test('fuel outlook and chatbot forecast prices without changing saved station pr
   assert.equal(outlook.forecast.gasoline.direction, 'up');
   assert.equal(Object.hasOwn(outlook, 'autoUpdateEnabled'), false);
   assert.equal(forecastCalls, 1);
-  const chat = await request('/api/assistant/fuel-prices', 'POST', {
-    message: 'Will gasoline rise next week?',
-    history: []
-  });
-  assert.equal(chat.status, 200);
-  assert.match((await chat.json()).reply, /Gasoline may rise/);
-  assert.equal(chatCalls, 1);
-  const stationsAfterChat = await (await request('/api/stations')).json();
-  assert.deepEqual(stationsAfterChat, originalStationData);
+  const stationsAfterForecast = await (await request('/api/stations')).json();
+  assert.deepEqual(stationsAfterForecast, originalStationData);
 });
 
 test('TomTom route API validates points and returns traffic-aware route alternatives', async t => {
